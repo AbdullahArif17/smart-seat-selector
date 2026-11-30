@@ -1,193 +1,170 @@
-# Smart Seat Selector — Complete Explanation & User Guide
+# Smart Seat Selector User Guide
 
-**Course Alignment:** CSC-102 Data Structures & Algorithms (Dr. Syeda Nazia Ashraf)  
-**Live Deployment:** https://smart-seat-selector.vercel.app  
-**Source Repository:** https://github.com/AbdullahArif17/smart-seat-selector
+Built for **CSC-102 Data Structures & Algorithms** (Dr. Syeda Nazia Ashraf).
 
-Smart Seat Selector is a full-stack seat reservation and Data Structures & Algorithms (DSA) visualization system for cinemas, university lecture halls, and event venues. Every booking, cancellation, waitlist entry, undo operation, search, and sort executes live across **coordinated pure-Python ADTs** ([`backend/dsa/`](./backend/dsa)), exposes **Before → Pointer Changes → After** dry-run traces, and persists state to **Neon PostgreSQL**.
+- Live app: https://smart-seat-selector.vercel.app
+- GitHub repo: https://github.com/AbdullahArif17/smart-seat-selector
 
----
+Smart Seat Selector manages seat bookings across cinema halls, lecture rooms, and event venues. Every action you take in the UI runs through our Python data structures in [`backend/dsa/`](./backend/dsa), records before/after pointer changes, and saves to Neon PostgreSQL so data stays intact across reloads.
 
-## 1. How the System Works (Architecture)
+## How it works under the hood
 
-```mermaid
-flowchart LR
-  UI["Next.js App Router UI (frontend/)"] -->|"Same-origin /api/* rewrites"| GW["Vercel Services Router (vercel.json)"]
-  GW -->|"/api/*"| API["FastAPI Backend (backend/main.py)"]
-  GW -->|"/*"| UI
-  API --> ENG["VenueDSAEngine (backend/services/venue_engine.py)"]
-  ENG <-->|"Pure Python ADTs (Zero SQL coupling)"| ADTS["Matrix · SLL · FINDA/SRCHSL · DLL · CLL · Stack · Queue · BST · Max-Heap · Hash Table · Search/Sort"]
-  ENG <-->|"asyncpg Pool (SSL require, SYNC_MODE=fresh)"| DB[("Neon Serverless PostgreSQL")]
+```text
+Next.js UI (frontend/)
+   │  fetch("/api/*")
+   ▼
+Vercel routing (vercel.json)
+   │  /api/* -> FastAPI (backend/main.py)
+   │  /*     -> Next.js App Router (frontend/)
+   ▼
+VenueDSAEngine (backend/services/venue_engine.py)
+   ├── Pure Python ADTs (backend/dsa/) -> Matrix, SLL, FINDA/SRCHSL, DLL, CLL, Stack, Queue, BST, Heap, Hash Table
+   └── PostgresRepository (backend/db/) -> asyncpg pool -> Neon PostgreSQL
 ```
 
-### Key Architectural Principles
-1. **ADT = WHAT, Data Structure = HOW (`backend/dsa/`):**  
-   All data structures (`SeatMatrix`, `SinglyLinkedList`, `SortedBookingSLL`, `DoublyLinkedList`, `CircularLinkedList`, `UndoStack`, `WaitingQueue`, `BookingBST`, `PriorityMaxHeap`, `BookingHashTable`) are implemented in pure Python with no database or HTTP imports. They can be unit-tested independently via `pytest`.
-2. **Serverless Neon Persistence (`SYNC_MODE=fresh`):**  
-   On Vercel (`VERCEL=1` with `DATABASE_URL` / `POSTGRES_URL`), `VenueDSAEngine` runs in `fresh` mode: each request loads active bookings, active waitlist entries, and un-undone `action_log` rows from Neon PostgreSQL and deterministically rebuilds the in-memory ADTs (`SeatMatrix`, linked lists, `UndoStack`, `WaitingQueue`, `BookingBST`, `PriorityMaxHeap`, and `BookingHashTable`).
-3. **Database-Level Integrity ([`backend/db/schema.sql`](./backend/db/schema.sql)):**  
-   Partial unique indexes (`uq_active_booking_seat`, `uq_active_booking_customer_venue`, `uq_waiting_customer_venue`) back up the application-level duplicate-seat and duplicate-customer checks inside PostgreSQL.
-4. **Connection Pool Hardening ([`backend/db/connection.py`](./backend/db/connection.py)):**  
-   `get_database_url()` accepts `DATABASE_URL` or `POSTGRES_URL`, normalizes `postgres://` / `postgresql+asyncpg://`, strips `channel_binding` so `asyncpg` does not forward it as a PostgreSQL startup setting, and recycles idle connections (`max_inactive_connection_lifetime=240.0`) before Neon's 5-minute auto-suspend.
+All the data structure classes live in [`backend/dsa/`](./backend/dsa) with zero SQL or FastAPI imports inside them. When you make a request on Vercel, `VenueDSAEngine` runs in `SYNC_MODE=fresh`: it queries Neon for the venue's active bookings, active waitlist entries, and un-undone actions, rebuilds the in-memory data structures for that request, applies your operation, and writes the change back to Postgres.
 
----
+Neon connections are normalized in [`backend/db/connection.py`](./backend/db/connection.py) (`get_database_url()`). It reads `DATABASE_URL` or `POSTGRES_URL`, strips `channel_binding` so `asyncpg` does not reject it during startup, enforces SSL for remote hosts, and retires idle connections after 4 minutes (`240.0s`) before Neon suspends compute. PostgreSQL itself also enforces duplicate-seat and duplicate-customer constraints via partial unique indexes in [`backend/db/schema.sql`](./backend/db/schema.sql).
 
-## 2. Live Pre-Seeded Demo State
+## What is already loaded on the live site
 
-The live deployment is already connected to Neon PostgreSQL (`storage_mode: neon_postgres`) and seeded with four ready-to-explore venues:
+The production Neon database currently has four halls with sample data ready to test:
 
-| Venue | Matrix Size | Current Demo Data | Best Used For |
-| --- | --- | --- | --- |
-| **Galaxy Cinema Hall** | `8 × 12` (96 seats) | 8 bookings (`A1`, `A4`, `A5`, `B3`, `B5`, `C2`, `D3`, `E1`), `TOS=8/50` | Searching, sorting, BST/Heap/Hash inspection, booking & undo |
-| **SMIU Lecture Hall CSC-102** | `6 × 10` (60 seats) | 6 sample bookings | Classroom/university seating demos |
-| **Grand Event Hall** | `10 × 15` (150 seats) | 6 sample bookings | Large-grid occupancy & row-scan demos |
-| **Waitlist Demo Lab** | `2 × 3` (6 seats) | `6 / 6` full + 2 queued customers (`Sara Raza` at `FRONT`, `Omar Farooq` at `REAR`) | Instant **FIFO Waitlist auto-assignment** on seat cancellation |
+- **Galaxy Cinema Hall** (8x12, 96 seats): 8 bookings (`A1`, `A4`, `A5`, `B3`, `B5`, `C2`, `D3`, `E1`), `TOS=8/50` on the undo stack. Good starting point for search, sort, BST, heap, and hash table demos.
+- **SMIU Lecture Hall CSC-102** (6x10, 60 seats): 6 sample bookings.
+- **Grand Event Hall** (10x15, 150 seats): 6 sample bookings.
+- **Waitlist Demo Lab** (2x3, 6 seats): All 6 seats are booked and 2 customers are waiting (`Sara Raza` at `FRONT`, `Omar Farooq` at `REAR`). Use this hall if you want to show FIFO waitlist auto-assignment right away.
 
-> **Vercel Access Note:** By default, the Vercel team sets `ssoProtection` (`all_except_custom_domains`), which prompts for Vercel account login when opening `https://smart-seat-selector.vercel.app`. To make the production URL public for classmates or evaluators without a Vercel login, open **Vercel Project Settings → Deployment Protection → Vercel Authentication** and switch it to **Only Preview Deployments**.
+> **Note on Vercel login:** The Vercel team currently has `ssoProtection` set to `all_except_custom_domains`, so `smart-seat-selector.vercel.app` asks for a Vercel login by default. If you want anyone to open the link without signing into Vercel, go to Vercel Project Settings -> Deployment Protection -> Vercel Authentication and switch it to **Only Preview Deployments**.
 
----
+## Using the app
 
-## 3. How to Use the Web Application
+### Switching or adding venues
 
-### 3.1 Switching or Creating Venues
-- Click any venue tab in the top bar (`Galaxy Cinema Hall`, `SMIU Lecture Hall CSC-102`, `Grand Event Hall`, `Waitlist Demo Lab`) to load its `M[row][col]` matrix and DSA structures.
-- Click **`+ New Venue`** to create a custom hall (`1–26` rows, `1–30` columns, `cinema` / `university` / `event_hall` / `custom`).
+Use the venue tabs across the top bar to switch halls. Click `+ New Venue` if you want to create a custom matrix (anywhere from 1 to 26 rows and 1 to 30 columns).
 
-### 3.2 Quick Viva Action Buttons (Top Header)
-- **`Load Sample Bookings`**: Seeds up to 6 varied student bookings (`CSC-25F-*`, priorities `1–3`) in the active hall if seats are free.
-- **`Fill Hall (Test Waitlist)`**: Fills all remaining open seats in the current hall so the **FIFO Waiting Queue** opens immediately.
-- **`Reset Venue`**: Clears active bookings, waiting queue entries, and undo history for the selected hall (keeping the venue and its seat grid intact).
+Three quick demo buttons sit in the header:
+- `Load Sample Bookings` inserts up to 6 varied student records (`CSC-25F-*`) into free seats.
+- `Fill Hall (Test Waitlist)` fills every empty seat left in the hall so you can test the waiting queue without clicking 90 times.
+- `Reset Venue` wipes active bookings, waitlist entries, and undo history for the current hall.
 
-### 3.3 Booking a Seat & Testing Duplicate Guards
-1. Click any **green (available)** seat in the **2-D Matrix Seat Map** (or click **`Linear Scan: Next Free Seat`** to jump to the first open seat using the linear scan `LOC` algorithm).
-2. Enter:
-   - **Customer / Student ID** (e.g., `CSC-25F-120`)
-   - **Customer Name** (e.g., `Ayesha Tariq`)
-   - **Priority Level** (`1 — Standard`, `2 — Priority / Senior`, or `3 — Faculty / VIP`)
-3. Click **`Confirm Booking`**.
-4. **Duplicate Protection (HTTP 409):**
-   - Trying to book an occupied seat rejects with a duplicate-seat conflict message.
-   - Trying to book a different seat using an already-booked Customer ID rejects with a duplicate-customer conflict message.
+### Booking a seat and duplicate checks
 
-### 3.4 Canceling a Seat & Automatic FIFO Waiting Queue Assignment
-1. Switch to **`Waitlist Demo Lab`** (which is `6/6` full with `Sara Raza` at `FRONT` and `Omar Farooq` at `REAR`) — or fill any venue first and enqueue a waiting customer when **"Hall Full — Enqueue to Waiting List"** appears.
-2. Click any **booked (crimson)** seat on the 2-D grid.
-3. In the right-hand **Seat Inspector** card, click **`Cancel Seat`**.
-4. Observe two synchronized effects:
-   - The cancelled seat is immediately dequeued from the **FIFO Waiting Queue (`FRONT`)** and auto-assigned to `Sara Raza` (`W-2026-01`), while `Omar Farooq` advances to `FRONT`.
-   - The **`cancel_and_assign`** operation is pushed onto the **LIFO Undo Stack**.
+1. Click any green seat on the grid, or click `Linear Scan: Next Free Seat` to jump straight to the first open cell (`LOC`).
+2. Fill in a Customer / Student ID, Customer Name, and Priority (`1` Standard, `2` Priority/Senior, `3` Faculty/VIP).
+3. Click `Confirm Booking`.
 
-### 3.5 Using the LIFO Undo Stack
-- Look at the **LIFO Undo Stack** panel (`TOS=<n> / MAXSTK=50`).
-- Click **`Undo Last Action (POP)`** to revert the latest action:
-  - **`book`**: cancels the booking and frees the seat across Matrix, SLL, FINDA, DLL, BST, and Max-Heap.
-  - **`cancel`**: reactivates the cancelled booking if the seat is still free.
-  - **`waitlist_join`**: removes the customer from the waiting queue.
-  - **`cancel_and_assign`**: reverts the auto-assigned booking, restores the waiting customer back to **`FRONT`** of the queue, and restores the original seat holder.
-- When `TOS=0` (`TOP = NULL`), clicking **`Undo Last Action (POP)`** demonstrates **Stack Underflow** handling (`HTTP 400`).
+If you enter a seat that is already taken, or reuse a Customer ID that already holds an active seat in the same hall, the backend returns HTTP `409` and shows why it was blocked.
 
-### 3.6 Searching & Sorting Booking Records
-In the **Booking Records · Search & Sort** panel:
-- **Search (`GET /api/search`):** Pick a field (`Seat Code`, `Customer Name`, `Customer ID`) and choose:
-  - `Linear Search` (`LOC`, partial matching supported)
-  - `Binary Search` (`START`, `END`, `MID`, `A[MID]` — pre-sorts ascending when needed)
-  - `Unsorted SLL Search` (node-by-node traversal from `HEAD`)
-  - `SRCHSL (Descending)` (searches `seat_code` using descending sorted-list early-exit logic)
-- **Sort (`GET /api/sort`):** Pick any sort field (`Seat Code`, `Customer Name`, `Customer ID`, `Row / Column`, `Priority`, `Timestamp`), order (`Ascending` / `Descending`), and any of the 5 Lecture 9 algorithms:
-  - `Selection Sort`
-  - `Insertion Sort`
-  - `Bubble Sort` (with `swapped` early-exit detection)
-  - `Merge Sort`
-  - `Quick Sort`
-- Then open the **`Search & Sort Dry Run`** tab in the DSA Inspector below to view every comparison/pass snapshot.
+### Canceling a seat and FIFO waitlist auto-assignment
 
-### 3.7 Exploring the 8-Tab Live CSC-102 DSA Inspector
+Switch to **Waitlist Demo Lab** (or fill any hall and add someone through the waitlist form once `Hall Full — Enqueue to Waiting List` appears).
 
-| Tab | What You Can Inspect & Do |
-| --- | --- |
-| **Before / After Traces** | Step-by-step **1. BEFORE → 2. POINTER CHANGES → 3. AFTER** cards emitted by the most recent mutation across Matrix, SLL, FINDA, DLL, BST, Max-Heap, Queue, and Stack. |
-| **Singly & Sorted LL** | View chronological SLL (`HEAD → ... → NULL`) side-by-side with `FINDA` ascending sorted order (`A1 → A4 → A5 → ...`), kept strictly separate from descending `SRCHSL`. |
-| **Doubly LL (2-Way)** | Inspect `[PREV \| DATA \| NEXT]` nodes and move the `CUR` cursor interactively with **`⏮ HEAD`**, **`← CUR→PREV`**, **`CUR→NEXT →`**, and **`TAIL ⏭`**. |
-| **Circular LL & Josephus** | Verify `TAIL→NEXT == HEAD: TRUE`, rotate row occupancy around the ring with **`Rotate Next (PTR = PTR→NEXT)`**, and run the Lecture 3 **Josephus Simulator** (`N=10, M=3 → Survivor #5`). |
-| **BST & Traversals** | Inspect the `customer_id` Binary Search Tree (`L < Node < R`), view **Inorder**, **Preorder**, **Postorder**, and **Level-Order (BFS Queue)** arrays, and run **`Trace BST Search`** for `O(h)` path steps. |
-| **Max-Heap (Priority)** | Inspect the 1-based array `A[1..N]` (`Parent(i)=i/2`, `Left(i)=2i`, `Right(i)=2i+1`) ordering VIP (`P3`) ≥ Priority (`P2`) ≥ Standard (`P1`) bookings. |
-| **Hash Table (O(1))** | Switch live among **Separate Chaining**, **Linear Probing + Tombstones**, **Quadratic Probing (`h + i²`)**, and **Double Hashing (`h + i·h'`)**, inspect bucket occupancy / load factor `λ` / collisions, and run **`Hash Lookup`** to trace Base-37 numeric encoding and exact probes. |
-| **Search & Sort Dry Run** | Inspect the latest search comparison table, sorting pass-by-pass snapshots, and Lecture 2's **2-D Matrix `MAX / LOC / K`** busiest-row scan table. |
+1. Click any red booked seat on the matrix.
+2. In the booking card on the right, click `Cancel Seat`.
+3. Because the queue is not empty, the app frees that seat, dequeues the `FRONT` customer (`Sara Raza`), and books them into that exact seat automatically. `Omar Farooq` moves up to `FRONT`.
 
----
+### Undoing actions (LIFO stack)
 
-## 4. Suggested 3-Minute Presentation / Viva Walkthrough
+The **LIFO Undo Stack** panel displays `TOS` / `MAXSTK` (max capacity 50) from top to bottom. Click `Undo Last Action (POP)` to roll back the latest action:
 
-1. Start on **Galaxy Cinema Hall** and point out the **`Neon PostgreSQL Connected`** badge and `Busiest Row` (`MAX=3, LOC=1`).
-2. Click **`Linear Scan: Next Free Seat`**, enter a new Student ID & Priority `3`, and submit **`Confirm Booking`**.
-3. Open **Before / After Traces** to show pointer updates across **Matrix**, **SLL**, **FINDA**, **DLL**, **BST**, **Max-Heap**, and **Undo Stack (`TOS`)**.
-4. Switch to **`Search & Sort`** -> run **Binary Search** and **Quick Sort** (or **Merge Sort**), then view the step/pass snapshots in **Search & Sort Dry Run**.
-5. Open **BST & Traversals** (`Trace BST Search` for `CSC-25F-045`), **Max-Heap**, and **Hash Table (`O(1)`)** (switch from `Separate Chaining` to `Linear Probing` or `Double Hashing` and run `Hash Lookup`).
-6. Switch to **`Waitlist Demo Lab`**, click any red booked seat, and click **`Cancel Seat`** to demonstrate **FIFO Waiting Queue auto-assignment** (`Sara Raza` receives the freed seat).
-7. Click **`Undo Last Action (POP)`** on `Waitlist Demo Lab` to revert the entire `cancel_and_assign` transaction and return `Sara Raza` to `FRONT` of the queue.
+- Undoing a `book` cancels the booking and removes it from the matrix, lists, BST, and heap.
+- Undoing a `cancel` restores the booking (as long as nobody else booked that seat afterward).
+- Undoing a `waitlist_join` removes that waiting customer.
+- Undoing a `cancel_and_assign` reverts the auto-assigned booking, puts the waitlist customer back at `FRONT`, and restores the original seat holder.
 
----
+If `TOS=0`, clicking `Undo Last Action (POP)` triggers a `Stack Underflow` error (`HTTP 400`).
 
-## 5. CSC-102 Lecture Alignment Reference
+### Searching and sorting bookings
 
-| Lecture Topic | Implementation File | Key Symbols & Concepts |
+In the **Booking Records · Search & Sort** section:
+
+- **Search (`GET /api/search`)** supports searching by `Seat Code`, `Customer Name`, or `Customer ID` using `Linear Search`, `Binary Search` (pre-sorts ascending if needed), `Unsorted SLL Search`, or `SRCHSL (Descending)` (`seat_code` descending early-exit search).
+- **Sort (`GET /api/sort`)** sorts by seat code, customer name, customer ID, row/col, priority, or timestamp in ascending or descending order using `Selection Sort`, `Insertion Sort`, `Bubble Sort`, `Merge Sort`, or `Quick Sort`.
+
+After running a search or sort, switch to the `Search & Sort Dry Run` tab below to check the comparison steps and pass-by-pass snapshots.
+
+### Live DSA Inspector tabs
+
+Below the bookings table, eight tabs let you look at the live state of each structure in memory:
+
+- `Before / After Traces` shows the `BEFORE`, `POINTER CHANGES`, and `AFTER` snapshots for the last mutation.
+- `Singly & Sorted LL` shows the chronological `HEAD -> ... -> NULL` history next to the `FINDA` ascending list (`A1 -> A4 -> A5...`). `FINDA` (ascending insertion) is kept separate from `SRCHSL` (descending search).
+- `Doubly LL (2-Way)` shows `[PREV | DATA | NEXT]` nodes. Use `⏮ HEAD`, `← CUR→PREV`, `CUR→NEXT →`, and `TAIL ⏭` to step the cursor.
+- `Circular LL & Josephus` displays the venue row ring (`TAIL->NEXT == HEAD`), lets you step `PTR = PTR->NEXT` around the circle with `Rotate Next (PTR = PTR→NEXT)`, and includes the Josephus simulator (default `N=10, M=3`, survivor `#5`).
+- `BST & Traversals` displays the `customer_id` Binary Search Tree (`L < Node < R`), prints Preorder, Inorder, Postorder, and Level-Order (BFS queue) outputs, and lets you trace an `O(h)` lookup via `Trace BST Search`.
+- `Max-Heap (Priority)` shows the 1-based array `A[1..N]` with `Parent (i/2)`, `Left (2i)`, and `Right (2i+1)` indices, keeping Priority `3` records above `2` and `1`.
+- `Hash Table (O(1))` lets you switch between `Separate Chaining`, `Linear Probing + Tombstones`, `Quadratic Probing`, and `Double Hashing`, check load factor and collision count, and run `Hash Lookup` to see Base-37 string encoding and the probe path for any Customer ID.
+- `Search & Sort Dry Run` shows the latest search trace, sorting pass snapshots, and the `MAX / LOC / K` busiest-row scan table.
+
+## Quick 3-minute viva flow
+
+If you are presenting this in class or lab:
+
+1. Open **Galaxy Cinema Hall**, point out the `Neon PostgreSQL Connected` pill and `Busiest Row` (`MAX=3, LOC=1`).
+2. Click `Linear Scan: Next Free Seat`, enter a new Student ID with Priority `3`, and book it.
+3. Open **Before / After Traces** to show pointer changes across the Matrix, SLL, FINDA, DLL, BST, Max-Heap, and Undo Stack.
+4. Run a `Binary Search` and a `Quick Sort` (or `Merge Sort`), then inspect the passes in **Search & Sort Dry Run**.
+5. Check **BST & Traversals** (trace `CSC-25F-045`), **Max-Heap**, and **Hash Table (O(1))** (toggle to `Linear Probing` or `Double Hashing` and run `Hash Lookup`).
+6. Switch to **Waitlist Demo Lab**, click any red seat, and click `Cancel Seat` to watch `Sara Raza` auto-assign from `FRONT` of the FIFO queue.
+7. Click `Undo Last Action (POP)` to roll back the assignment and put `Sara Raza` back at `FRONT`.
+
+## Course topic to code map
+
+| Lecture topic | File | Main classes / functions |
 | --- | --- | --- |
-| 2-D Array, Linear Scan, Find `MAX/LOC/K` | [`backend/dsa/seat_matrix.py`](./backend/dsa/seat_matrix.py) | `SeatMatrix`, `M[row][col]`, `find_first_available_seat`, `find_busiest_row` |
-| Singly Linked List, `FINDA` vs `SRCHSL` | [`backend/dsa/singly_linked_list.py`](./backend/dsa/singly_linked_list.py) | `SinglyLinkedList`, `insert_at_head`, `PRE`/`CUR` delete, `SortedBookingSLL` |
-| Doubly Linked List (`[PREV \| DATA \| NEXT]`) | [`backend/dsa/doubly_linked_list.py`](./backend/dsa/doubly_linked_list.py) | `DoublyLinkedList`, `move_cursor`, `traverse_forward`, `traverse_backward` |
-| Circular Linked List & Josephus | [`backend/dsa/circular_linked_list.py`](./backend/dsa/circular_linked_list.py) | `CircularLinkedList`, `TAIL->NEXT == HEAD`, `rotate`, `josephus_simulation` |
-| Stack (LIFO) | [`backend/dsa/stack.py`](./backend/dsa/stack.py) | `UndoStack`, `TOS`, `MAXSTK`, `push`, `pop`, `peek`, Underflow/Overflow |
-| Queue (FIFO) | [`backend/dsa/queue.py`](./backend/dsa/queue.py) | `WaitingQueue`, `FRONT`/`REAR`, `COUNT`, `MAXSIZE`, `enqueue`, `dequeue` |
-| Binary Search Tree & Traversals | [`backend/dsa/bst.py`](./backend/dsa/bst.py) | `BookingBST`, `O(h)` duplicate check, `preorder`, `inorder`, `postorder`, `level_order`, 3-case `delete` |
-| Binary Max-Heap (Priority Queue) | [`backend/dsa/heap.py`](./backend/dsa/heap.py) | `PriorityMaxHeap`, 1-based `A[1..N]`, `percolateUp`, `delete_max`, `build_heap` |
-| Searching (`LOC`, `START/END/MID`) | [`backend/dsa/searching.py`](./backend/dsa/searching.py) | `linear_search`, `binary_search` |
-| Sorting (All 5 Lecture 9 Sorts) | [`backend/dsa/sorting.py`](./backend/dsa/sorting.py) | `selection_sort`, `insertion_sort`, `bubble_sort`, `merge_sort`, `quick_sort` |
-| Hashing & Collision Resolution | [`backend/dsa/hashing.py`](./backend/dsa/hashing.py) | `encode_string_key` (Base-37), `BookingHashTable`, `h(k) = k mod m`, 4 probing/chaining modes |
+| 2-D array, linear scan, `MAX/LOC/K` | [`backend/dsa/seat_matrix.py`](./backend/dsa/seat_matrix.py) | `SeatMatrix`, `find_first_available_seat`, `find_busiest_row` |
+| Singly linked list, `FINDA`, `SRCHSL` | [`backend/dsa/singly_linked_list.py`](./backend/dsa/singly_linked_list.py) | `SinglyLinkedList`, `SortedBookingSLL` |
+| Doubly linked list | [`backend/dsa/doubly_linked_list.py`](./backend/dsa/doubly_linked_list.py) | `DoublyLinkedList`, `move_cursor` |
+| Circular linked list & Josephus | [`backend/dsa/circular_linked_list.py`](./backend/dsa/circular_linked_list.py) | `CircularLinkedList`, `rotate`, `josephus_simulation` |
+| LIFO stack | [`backend/dsa/stack.py`](./backend/dsa/stack.py) | `UndoStack` (`TOS`, `MAXSTK`, `push`, `pop`, `peek`) |
+| FIFO queue | [`backend/dsa/queue.py`](./backend/dsa/queue.py) | `WaitingQueue` (`FRONT`, `REAR`, `COUNT`, `MAXSIZE`) |
+| Binary search tree | [`backend/dsa/bst.py`](./backend/dsa/bst.py) | `BookingBST` (insert, search, 3-case delete, 4 traversals) |
+| Binary max-heap | [`backend/dsa/heap.py`](./backend/dsa/heap.py) | `PriorityMaxHeap` (1-based `A[1..N]`, `build_heap`, `delete_max`) |
+| Searching | [`backend/dsa/searching.py`](./backend/dsa/searching.py) | `linear_search`, `binary_search` |
+| Sorting | [`backend/dsa/sorting.py`](./backend/dsa/sorting.py) | `selection_sort`, `insertion_sort`, `bubble_sort`, `merge_sort`, `quick_sort` |
+| Hashing | [`backend/dsa/hashing.py`](./backend/dsa/hashing.py) | `encode_string_key` (Base-37), `BookingHashTable` (`k mod m`, 4 collision modes) |
 
----
+## API endpoints
 
-## 6. REST API Endpoints Reference
-
-| Method & Path | Description |
+| Endpoint | Purpose |
 | --- | --- |
-| `GET /api/health` | Reports `{ status, storage_mode, sync_mode, database_connected }` (`SELECT 1` DB check) |
-| `GET /api/venues` · `POST /api/venues` | List all venues or create a custom `M[rows][cols]` venue |
-| `GET /api/venues/{id}` | Full synchronized venue + DSA bundle (`matrix`, `bookings`, `waitlist`, `undo_stack`, `sll`, `sorted_sll`, `dll`, `cll`, `bst`, `priority_heap`, `hash_table`, `last_traces`) |
-| `GET /api/venues/{id}/available-seat` | Matrix linear scan for next open seat (`LOC`) |
-| `POST /api/venues/{id}/demo/seed` · `/demo/fill` · `/reset` | Viva demo helpers (seed 6 samples, fill open seats, reset venue) |
-| `POST /api/bookings` · `DELETE /api/bookings/{booking_id}` | Book seat (with duplicate guards) or cancel seat (triggers FIFO waitlist auto-assign when queued) |
-| `GET /api/waitlist` · `POST /api/waitlist/join` | Inspect or join FIFO Waiting Queue (when hall is 100% full) |
-| `POST /api/undo` · `GET /api/undo/stack` | Pop `TOS` to undo last action or inspect LIFO Undo Stack |
-| `GET /api/search` | Query bookings via `linear`, `binary`, `sll_unsorted`, or `srchsl_descending` |
-| `GET /api/sort` | Sort bookings via `selection`, `insertion`, `bubble`, `merge`, or `quick` |
-| `GET /api/dsa/linked-list` · `/sorted-list` · `/dll` · `/circular` · `/stack` · `/queue` · `/bst` · `/heap` | Inspect live states of individual ADTs |
-| `POST /api/dsa/dll/cursor` · `/circular/rotate` · `/josephus` | Move DLL `CUR`, rotate CLL ring, or run Josephus dry run |
-| `GET /api/dsa/bst/search?venue_id=&key=` | Trace `O(h)` BST search path |
-| `GET /api/dsa/hash?venue_id=&strategy=&key=` | Inspect hash slots (`separate_chaining`, `linear_probing`, `quadratic_probing`, `double_hashing`) and trace key lookup |
+| `GET /api/health` | Health check (`status`, `storage_mode`, `sync_mode`, `database_connected`) |
+| `GET /api/venues`, `POST /api/venues` | List venues or create a custom venue |
+| `GET /api/venues/{id}` | Load full venue state and all DSA snapshots |
+| `GET /api/venues/{id}/available-seat` | Linear scan for first open seat |
+| `POST /api/venues/{id}/demo/seed`, `/demo/fill`, `/reset` | Demo data helpers |
+| `POST /api/bookings`, `DELETE /api/bookings/{booking_id}` | Create booking or cancel booking (with FIFO waitlist check) |
+| `GET /api/waitlist`, `POST /api/waitlist/join` | Inspect or join waiting queue when hall is full |
+| `POST /api/undo`, `GET /api/undo/stack` | Pop `TOS` to undo or inspect undo stack |
+| `GET /api/search` | Search active bookings (`linear`, `binary`, `sll_unsorted`, `srchsl_descending`) |
+| `GET /api/sort` | Sort active bookings (`selection`, `insertion`, `bubble`, `merge`, `quick`) |
+| `GET /api/dsa/linked-list`, `/sorted-list`, `/dll`, `/circular`, `/stack`, `/queue`, `/bst`, `/heap` | Inspect individual ADT states |
+| `POST /api/dsa/dll/cursor`, `/circular/rotate`, `/josephus` | Interactive DLL cursor, CLL rotation, and Josephus runner |
+| `GET /api/dsa/bst/search?venue_id=&key=` | Trace BST lookup steps |
+| `GET /api/dsa/hash?venue_id=&strategy=&key=` | Inspect hash slots and probe trace |
 
----
+## Running locally
 
-## 7. Quick Local Setup
+Backend:
 
 ```bash
-# 1. Backend (FastAPI + Python 3.13)
 cd backend
 python -m venv venv
-venv\Scripts\activate            # Linux/macOS: source venv/bin/activate
+venv\Scripts\activate            # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env            # Add your Neon DATABASE_URL (optional; defaults to in-memory demo mode)
+copy .env.example .env            # Optional: add Neon DATABASE_URL (falls back to in-memory demo without it)
 uvicorn main:app --reload --port 8000
-
-# Run backend unit & integration tests
 pytest -v
 ```
 
+Frontend (in a second terminal):
+
 ```bash
-# 2. Frontend (Next.js App Router)
 cd frontend
 npm install
 copy .env.local.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:3000` in your browser (or `https://smart-seat-selector.vercel.app` for the live Neon-backed Vercel deployment).
+Visit `http://localhost:3000`.
