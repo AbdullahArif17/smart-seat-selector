@@ -1,5 +1,5 @@
 """
-Smart Seat Selector — FastAPI Application Entry Point.
+Smart Seat Selector FastAPI app.
 CSC-102 Data Structures & Algorithms (Dr. Syeda Nazia Ashraf)
 """
 
@@ -77,9 +77,9 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Smart Seat Selector API",
         description=(
-            "Full-stack seat booking & availability API powered by CSC-102 Data Structures "
-            "(2D Matrix, Singly/Doubly/Circular Linked Lists, Stack, Queue, Linear/Binary Search, "
-            "Selection/Bubble Sort) with Neon PostgreSQL persistence."
+            "Seat booking API for CSC-102 Data Structures & Algorithms "
+            "(2D Matrix, Linked Lists, Stack, Queue, BST, Max-Heap, Hash Table, Search & Sort) "
+            "backed by Neon PostgreSQL."
         ),
         version="1.0.0",
         lifespan=lifespan,

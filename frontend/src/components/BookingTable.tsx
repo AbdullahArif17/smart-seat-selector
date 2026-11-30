@@ -75,10 +75,10 @@ export function BookingTable({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            Booking Records · Search & Sort
+            Booking Records · Search &amp; Sort
           </h2>
           <p className="text-xs text-slate-500">
-            Structured records: Customer ID, Name, Row/Col, Seat Code, Status, Priority & Timestamp.
+            Search active bookings or run Lecture 9 sorting algorithms step by step.
           </p>
         </div>
         {tableViewMode !== "all" && (

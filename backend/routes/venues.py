@@ -1,4 +1,4 @@
-"""Venue routes: presets, custom venue creation, 2-D SeatMatrix grid, and viva demo actions."""
+"""Venue routes for presets, custom halls, the seat grid, and demo helpers."""
 
 from fastapi import APIRouter, Depends
 

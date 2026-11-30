@@ -1,13 +1,11 @@
 """
-VenueDSAEngine — Coordinates in-memory DSA ADTs with Neon PostgreSQL persistence.
+VenueDSAEngine ties in-memory DSA structures together with Neon PostgreSQL storage.
 
-Design Principle (Lecture 2 — ADT vs Implementation):
-- Pure ADTs (SeatMatrix, SinglyLinkedList, SortedBookingSLL, DoublyLinkedList,
-  CircularLinkedList, UndoStack, WaitingQueue) live in `dsa/` and maintain zero
-  knowledge of SQL or HTTP.
-- `VenueDSAEngine` loads persisted rows on startup / first venue access, mutates
-  the ADTs deterministically under a per-venue async lock, persists changes
-  transactionally via `BaseRepository`, and returns rich before/after pointer traces.
+Design Principle (Lecture 2 - ADT vs Implementation):
+- The data structure modules live in `dsa/` without SQL or HTTP imports.
+- `VenueDSAEngine` loads saved rows on startup or request, updates the in-memory
+  structures under a per-venue async lock, saves changes in Postgres via
+  `BaseRepository`, and returns before/after pointer traces.
 """
 
 from __future__ import annotations
@@ -444,7 +442,7 @@ class VenueDSAEngine:
                 priority=priority,
             )
 
-            # 5. Update all coordinated in-memory ADTs & record step traces
+            # 5. Update in-memory data structures and record trace steps
             adt_traces = self._index_booking(state, booking)
             self._refresh_cll_counts(state.sections_cll, state.matrix)
 
@@ -770,7 +768,7 @@ class VenueDSAEngine:
                 restored = await self.repo.reactivate_booking(bid)
                 if restored:
                     traces.extend(self._index_booking(state, restored))
-                msg = f"Undid cancellation — restored seat {action['seat_code']} to {action['customer_name']}."
+                msg = f"Undid cancellation: restored seat {action['seat_code']} to {action['customer_name']}."
 
             elif action_type == "cancel_and_assign":
                 orig_bid = int(action["booking_id"])
@@ -917,7 +915,7 @@ class VenueDSAEngine:
             }
 
     async def seed_sample_bookings(self, venue_id: int) -> dict[str, Any]:
-        """Demo helper for vivas: seeds 6 varied bookings if seats are free."""
+        """Add up to 6 sample bookings in available seats."""
         samples = [
             ("CSC-25F-045", "Abdullah Qureshi", 0, 0, 3),
             ("CSC-25F-012", "Ayesha Khan", 0, 4, 2),
@@ -950,13 +948,13 @@ class VenueDSAEngine:
                 state = await self.ensure_loaded(venue_id)
 
         return {
-            "message": f"Seeded {len(booked)} sample bookings for live DSA demonstration.",
+            "message": f"Added {len(booked)} sample bookings.",
             "seeded_count": len(booked),
             "bundle": last_bundle if last_bundle is not None else self._serialize_bundle(state),
         }
 
     async def fill_remaining_seats(self, venue_id: int) -> dict[str, Any]:
-        """Demo helper for vivas: fills remaining available seats so FIFO waitlist can be tested immediately."""
+        """Fill remaining available seats so the waiting list can be tested."""
         filled = 0
         async with self._get_lock(venue_id):
             state = await self.ensure_loaded(venue_id)
@@ -984,7 +982,7 @@ class VenueDSAEngine:
             bundle = self._serialize_bundle(state)
 
         return {
-            "message": f"Filled {filled} remaining seat(s). Venue is now 100% full — Waiting Queue is open!",
+            "message": f"Filled {filled} remaining seat(s). Hall is now full and the waiting list is open.",
             "filled_count": filled,
             "bundle": bundle,
         }

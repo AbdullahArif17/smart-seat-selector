@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Smart Seat Selector · CSC-102 Data Structures & Algorithms",
+  title: "Smart Seat Selector | CSC-102 DSA",
   description:
-    "Full-stack seat booking & DSA visualization system aligned with Dr. Syeda Nazia Ashraf's CSC-102 lectures.",
+    "Seat booking and CSC-102 Data Structures & Algorithms project built with Next.js, FastAPI, and Neon Postgres.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

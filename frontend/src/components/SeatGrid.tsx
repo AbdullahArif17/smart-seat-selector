@@ -39,7 +39,7 @@ export function SeatGrid({
             </h2>
             {matrix.is_full ? (
               <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-medium text-rose-700">
-                100% Full — Waitlist Open
+                Hall Full (Waitlist Open)
               </span>
             ) : (
               <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
@@ -48,7 +48,7 @@ export function SeatGrid({
             )}
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
-            Click any green seat to select <span className="font-mono">M[row][col]</span> for booking, or click a booked crimson seat to inspect/cancel.
+            Click a green seat to book <span className="font-mono">M[row][col]</span>, or click a red seat to inspect or cancel.
           </p>
         </div>
 
@@ -72,7 +72,7 @@ export function SeatGrid({
         </div>
       </div>
 
-      {/* Architectural Stage / Screen Bar */}
+      {/* Stage / Screen Bar */}
       <div className="mb-5 flex flex-col items-center">
         <div className="w-4/5 max-w-xl rounded-t-full border-t-4 border-slate-700 bg-slate-100 py-1.5 text-center text-[11px] font-semibold tracking-[0.2em] text-slate-600">
           {STAGE_LABEL[venueType] || venueName}
@@ -141,8 +141,8 @@ export function SeatGrid({
                         onClick={() => onSelectSeat(cell)}
                         title={
                           isBooked
-                            ? `${cell.seat_code} (M[${cell.row}][${cell.col}]) — Booked by ${cell.customer_name} (${cell.customer_id})`
-                            : `${cell.seat_code} (M[${cell.row}][${cell.col}]) — Available`
+                            ? `${cell.seat_code} (M[${cell.row}][${cell.col}]) - Booked by ${cell.customer_name} (${cell.customer_id})`
+                            : `${cell.seat_code} (M[${cell.row}][${cell.col}]) - Available`
                         }
                         className={`flex h-9 flex-col items-center justify-center rounded-md border font-mono text-[11px] font-semibold transition cursor-pointer ${styleClasses}`}
                       >

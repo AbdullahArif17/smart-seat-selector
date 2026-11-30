@@ -1,4 +1,4 @@
-"""Unit tests for all pure Python DSA modules aligned with CSC-102 lectures."""
+"""Unit tests for the pure Python DSA modules (CSC-102)."""
 
 import sys
 from pathlib import Path

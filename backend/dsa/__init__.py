@@ -1,6 +1,6 @@
 """
-Pure Python Data Structures & Algorithms (ADT) package for Smart Seat Selector.
-Aligned with Dr. Syeda Nazia Ashraf's CSC-102 Lectures 1-11.
+Pure Python Data Structures & Algorithms modules for Smart Seat Selector.
+CSC-102 Lectures 1-11 (Dr. Syeda Nazia Ashraf).
 """
 
 from dsa.bst import BookingBST, BSTNode

@@ -219,7 +219,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
       } else {
         setBanner({
           type: "error",
-          text: `Linear Scan finished (${res.comparisons} cells checked, LOC=0) — Hall is 100% full!`,
+          text: `Linear scan finished (${res.comparisons} checked, LOC=0): hall is full.`,
         });
       }
     } catch (e) {
@@ -384,7 +384,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] text-slate-900">
-      {/* Top Architectural Header */}
+      {/* Header */}
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div>
@@ -410,7 +410,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
               )}
             </div>
             <p className="mt-0.5 text-xs text-slate-500">
-              Aligned with Dr. Syeda Nazia Ashraf&apos;s CSC-102 Lectures · 2D Matrix, Linked Lists (SLL/DLL/CLL), Stack (LIFO), Queue (FIFO), Search & Sort
+              CSC-102 Data Structures &amp; Algorithms (Dr. Syeda Nazia Ashraf) · Matrix, Linked Lists, Stack, Queue, Search &amp; Sort
             </p>
           </div>
 
@@ -510,7 +510,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
 
         {loading || !bundle ? (
           <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
-            Loading venue matrix and reconstructing DSA structures...
+            Loading venue seats...
           </div>
         ) : (
           <>

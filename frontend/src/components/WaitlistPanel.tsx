@@ -33,8 +33,8 @@ export function WaitlistPanel({ waitlist, isFull }: WaitlistPanelProps) {
       {waitlist.is_empty ? (
         <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-xs text-slate-500">
           {isFull
-            ? "Queue is empty (FRONT = NULL, REAR = NULL). Use the form above to enqueue waiting customers."
-            : "Waiting Queue is empty — seats are still available. Fill the venue or use 'Fill Remaining Seats' to test FIFO auto-assignment."}
+            ? "Queue is empty (FRONT = NULL, REAR = NULL). Use the form above to add waiting customers."
+            : "Waiting Queue is empty because seats are still open. Fill the hall or click 'Fill Hall (Test Waitlist)' to test FIFO auto-assignment."}
         </div>
       ) : (
         <div className="overflow-x-auto pb-1">

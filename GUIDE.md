@@ -58,7 +58,7 @@ If you enter a seat that is already taken, or reuse a Customer ID that already h
 
 ### Canceling a seat and FIFO waitlist auto-assignment
 
-Switch to **Waitlist Demo Lab** (or fill any hall and add someone through the waitlist form once `Hall Full — Enqueue to Waiting List` appears).
+Switch to **Waitlist Demo Lab** (or fill any hall and add someone through the waitlist form once `Join Waiting List (Hall Full)` appears).
 
 1. Click any red booked seat on the matrix.
 2. In the booking card on the right, click `Cancel Seat`.

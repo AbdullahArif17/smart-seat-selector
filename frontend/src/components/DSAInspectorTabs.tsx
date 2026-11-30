@@ -134,10 +134,10 @@ export function DSAInspectorTabs({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            Live CSC-102 Data Structure & Algorithm Inspector
+            DSA Inspector
           </h2>
           <p className="text-xs text-slate-500">
-            Inspect Lectures 1–11 structures live: Matrix, Linked Lists, Stack/Queue, BST, Max-Heap, Hash Table & Sorting traces.
+            Check the matrix, linked lists, stack, queue, BST, heap, hash table, and dry-run traces.
           </p>
         </div>
 
@@ -231,7 +231,7 @@ export function DSAInspectorTabs({
           <div>
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-slate-900">
-                Chronological Booking History (Singly Linked List — insert at HEAD)
+                Chronological Booking History (Singly Linked List, insert at HEAD)
               </h3>
               <span className="font-mono text-xs text-slate-500">
                 HEAD={sll.head_address} · SIZE={sll.size}
@@ -280,7 +280,7 @@ export function DSAInspectorTabs({
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">
-                  Sorted Booking Directory — <span className="font-mono text-emerald-700">FINDA</span> (ASCENDING)
+                  Sorted Booking Directory (<span className="font-mono text-emerald-700">FINDA</span> ascending)
                 </h3>
                 <p className="text-[11px] text-slate-500">
                   Lecture Note Rule: FINDA maintains ascending order (<span className="font-mono">A1 → A2 → A10</span>), kept strictly separate from Lecture 2&apos;s descending <span className="font-mono">SRCHSL</span> search rule.
@@ -629,7 +629,7 @@ export function DSAInspectorTabs({
 
             <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3.5 font-mono text-[11px]">
               <div>
-                <div className="text-[10px] font-bold uppercase text-indigo-700">Inorder (L, N, R — Sorted)</div>
+                <div className="text-[10px] font-bold uppercase text-indigo-700">Inorder (L, N, R - Sorted)</div>
                 <div className="mt-0.5 text-slate-800 break-words">
                   [{bst.inorder.join(", ") || "EMPTY"}]
                 </div>
@@ -888,7 +888,7 @@ export function DSAInspectorTabs({
           {/* Sort Trace */}
           <div>
             <h3 className="mb-2 text-sm font-semibold text-slate-900">
-              Sorting Pass-by-Pass Trace (Lecture 9{sortResult ? ` — ${sortResult.algorithm}` : ""})
+              Sorting Pass Trace (Lecture 9{sortResult ? `: ${sortResult.algorithm}` : ""})
             </h3>
             {!sortResult ? (
               <div className="rounded border border-dashed border-slate-200 bg-slate-50 p-4 text-slate-500">
@@ -916,7 +916,7 @@ export function DSAInspectorTabs({
           {/* Matrix Busiest Row (MAX, LOC, K) */}
           <div>
             <h3 className="mb-2 text-sm font-semibold text-slate-900">
-              2-D Matrix Row Occupancy Scan — Lecture MAX / LOC / K Algorithm
+              2-D Matrix Row Occupancy Scan (Lecture MAX / LOC / K)
             </h3>
             <div className="overflow-x-auto rounded-lg border border-slate-200">
               <table className="w-full border-collapse text-left font-mono text-[11px]">

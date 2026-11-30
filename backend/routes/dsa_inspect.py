@@ -1,4 +1,4 @@
-"""DSA live inspection endpoints for presentations, vivas, and step-by-step visualization."""
+"""Live DSA inspection endpoints for checking linked lists, trees, heap, hash table, and stack/queue state."""
 
 from fastapi import APIRouter, Depends, Query
 

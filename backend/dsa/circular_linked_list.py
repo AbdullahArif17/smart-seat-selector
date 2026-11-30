@@ -373,7 +373,7 @@ class CircularLinkedList:
     def rotate(self) -> dict[str, Any]:
         """
         Advance the active rotation pointer one step around the circular list.
-        When at TAIL, CUR->NEXT seamlessly wraps back to HEAD.
+        When at TAIL, CUR->NEXT wraps back to HEAD.
         """
         if self.head is None:
             return {"rotated": False, "reason": "Circular list is empty.", "current": None}

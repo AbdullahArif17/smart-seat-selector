@@ -176,9 +176,9 @@ export function BookingForm({
             onChange={(e) => setPriority(Number(e.target.value))}
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
           >
-            <option value={1}>1 — Standard</option>
-            <option value={2}>2 — Priority / Senior</option>
-            <option value={3}>3 — Faculty / VIP</option>
+            <option value={1}>1: Standard</option>
+            <option value={2}>2: Priority / Senior</option>
+            <option value={3}>3: Faculty / VIP</option>
           </select>
         </div>
 
@@ -200,14 +200,14 @@ export function BookingForm({
           {busy
             ? "Processing..."
             : isFull
-            ? "Hall Full — Enqueue to Waiting List"
+            ? "Join Waiting List (Hall Full)"
             : selectedBooked
             ? "Selected Seat Already Booked (Pick Green Seat)"
             : `Confirm Booking${seatCodeInput ? ` (${seatCodeInput})` : ""}`}
         </button>
 
         <p className="text-[11px] text-slate-500">
-          Duplicate guard: both duplicate seat selection and duplicate active Customer IDs are rejected with HTTP 409.
+          Duplicate seats and duplicate active Customer IDs in the same hall are blocked.
         </p>
       </form>
     </section>
