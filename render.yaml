@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: smart-seat-selector-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: ALLOW_VERCEL_PREVIEWS
+        value: "true"
+      - key: REQUIRE_DATABASE
+        value: "true"
+      - key: SYNC_MODE
+        value: "cached"
