@@ -4,6 +4,8 @@
 
 Full-stack seat booking and availability management system for cinemas, university lecture halls, and event halls, combining pure Python CSC-102 Data Structures & Algorithms with FastAPI, Next.js (App Router + TypeScript + Tailwind CSS), and Neon PostgreSQL persistence.
 
+> **New here?** See [GUIDE.md](./GUIDE.md) for a step-by-step walkthrough of how the system works, how to use every UI feature & DSA Inspector tab, the 3-minute viva demo script, and the live Neon-backed Vercel deployment (`https://smart-seat-selector.vercel.app`).
+
 ---
 
 ## Folder Structure
@@ -11,7 +13,9 @@ Full-stack seat booking and availability management system for cinemas, universi
 ```text
 smart-seat-selector/
 ├── .env.example                     # Root environment reference
-├── README.md                        # Setup, architecture & CSC-102 lecture alignment
+├── GUIDE.md                         # Complete architecture explanation & step-by-step user guide
+├── README.md                        # Setup, deployment & CSC-102 lecture alignment
+├── vercel.json                      # Vercel Services routing (frontend/ + backend/ main:app)
 ├── backend/
 │   ├── main.py                      # FastAPI application entry & CORS/lifespan
 │   ├── requirements.txt             # Python dependencies
