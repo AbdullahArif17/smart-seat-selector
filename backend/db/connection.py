@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import asyncpg
 from dotenv import load_dotenv
@@ -27,8 +28,8 @@ def _is_truthy(val: str | None) -> bool:
 
 
 def get_database_url() -> str | None:
-    """Return configured DATABASE_URL if set and non-placeholder, else None."""
-    raw = (os.getenv("DATABASE_URL") or "").strip()
+    """Return configured DATABASE_URL (or POSTGRES_URL) normalized for asyncpg, else None."""
+    raw = (os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or "").strip()
     if not raw:
         return None
     if any(marker in raw for marker in _PLACEHOLDER_MARKERS):
@@ -37,6 +38,16 @@ def get_database_url() -> str | None:
         raw = "postgresql://" + raw[len("postgresql+asyncpg://") :]
     elif raw.startswith("postgres://"):
         raw = "postgresql://" + raw[len("postgres://") :]
+
+    # Strip libpq-only query params like channel_binding that asyncpg forwards as startup GUCs
+    parts = urlsplit(raw)
+    if parts.query:
+        filtered = [
+            (k, v)
+            for k, v in parse_qsl(parts.query, keep_blank_values=True)
+            if k.lower() != "channel_binding"
+        ]
+        raw = urlunsplit(parts._replace(query=urlencode(filtered)))
     return raw
 
 

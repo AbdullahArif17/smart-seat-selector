@@ -259,10 +259,31 @@ def test_health_reports_storage_and_sync_modes(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_require_database_guard_raises_when_url_missing(monkeypatch):
-    from db.connection import create_db_pool
+    from db.connection import create_db_pool, get_database_url
 
     monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("POSTGRES_URL", "")
     monkeypatch.setenv("REQUIRE_DATABASE", "true")
+    assert get_database_url() is None
     with pytest.raises(RuntimeError, match="REQUIRE_DATABASE"):
         await create_db_pool()
+
+
+def test_neon_database_url_normalization(monkeypatch):
+    from db.connection import get_database_url
+
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgres://neondb_owner:secret@ep-demo-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+    )
+    normalized = get_database_url()
+    assert normalized is not None
+    assert normalized.startswith("postgresql://neondb_owner:secret@")
+    assert "sslmode=require" in normalized
+    assert "channel_binding" not in normalized
+
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("POSTGRES_URL", "postgresql+asyncpg://u:p@ep-demo.aws.neon.tech/neondb?sslmode=require")
+    fallback = get_database_url()
+    assert fallback == "postgresql://u:p@ep-demo.aws.neon.tech/neondb?sslmode=require"
 

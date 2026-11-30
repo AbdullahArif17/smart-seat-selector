@@ -5,6 +5,7 @@ CSC-102 Data Structures & Algorithms (Dr. Syeda Nazia Ashraf)
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -25,32 +26,48 @@ logging.basicConfig(
 logger = logging.getLogger("smart_seat_selector")
 
 
+async def ensure_app_initialized(app: FastAPI) -> None:
+    """Idempotently initialize Neon PostgreSQL pool, schema, and DSA engine."""
+    if getattr(app.state, "engine", None) is not None:
+        return
+
+    init_lock: asyncio.Lock | None = getattr(app.state, "init_lock", None)
+    if init_lock is None:
+        init_lock = asyncio.Lock()
+        app.state.init_lock = init_lock
+
+    async with init_lock:
+        if getattr(app.state, "engine", None) is not None:
+            return
+        pool = await create_db_pool()
+        if pool is not None:
+            await ensure_schema_initialized(pool)
+            repo = PostgresRepository(pool)
+        else:
+            repo = MemoryRepository()
+
+        engine = VenueDSAEngine(repo)
+        if engine.sync_mode == "cached":
+            await engine.initialize_all()
+
+        app.state.pool = pool
+        app.state.repo = repo
+        app.state.engine = engine
+        logger.info(
+            "Smart Seat Selector backend initialized (storage_mode=%s, sync_mode=%s)",
+            repo.storage_mode,
+            engine.sync_mode,
+        )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialize Neon PostgreSQL pool (or demo fallback) and warm DSA ADTs."""
-    pool = await create_db_pool()
-    if pool is not None:
-        await ensure_schema_initialized(pool)
-        repo = PostgresRepository(pool)
-    else:
-        repo = MemoryRepository()
-
-    engine = VenueDSAEngine(repo)
-    if engine.sync_mode == "cached":
-        await engine.initialize_all()
-
-    app.state.pool = pool
-    app.state.repo = repo
-    app.state.engine = engine
-    logger.info(
-        "Smart Seat Selector backend started (storage_mode=%s, sync_mode=%s)",
-        repo.storage_mode,
-        engine.sync_mode,
-    )
-
+    await ensure_app_initialized(app)
     try:
         yield
     finally:
+        pool = getattr(app.state, "pool", None)
         if pool is not None:
             await pool.close()
             logger.info("Closed Neon PostgreSQL connection pool.")
@@ -101,6 +118,7 @@ def create_app() -> FastAPI:
 
     @app.get("/api/health", tags=["Health"])
     async def health():
+        await ensure_app_initialized(app)
         db_ok = True
         if app.state.pool is not None:
             try:
