@@ -12,13 +12,14 @@ interface SeatGridProps {
   selectedSeat: SeatCell | null;
   onSelectSeat: (seat: SeatCell) => void;
   onFindNextAvailable: () => void;
+  showTechnical?: boolean;
 }
 
 const STAGE_LABEL: Record<VenueType, string> = {
-  cinema: "CINEMA PROJECTION SCREEN",
-  university: "LECTURE PODIUM & WHITEBOARD",
-  event_hall: "MAIN AUDITORIUM STAGE",
-  custom: "FRONT STAGE / PODIUM",
+  cinema: "SCREEN",
+  university: "LECTURE PODIUM",
+  event_hall: "MAIN STAGE",
+  custom: "FRONT STAGE",
 };
 
 export function SeatGrid({
@@ -29,32 +30,42 @@ export function SeatGrid({
   selectedSeat,
   onSelectSeat,
   onFindNextAvailable,
+  showTechnical = false,
 }: SeatGridProps) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold text-slate-900">
-              2-D Matrix Seat Map <span className="font-mono text-xs text-slate-500">M[{matrix.rows}][{matrix.cols}]</span>
+              {showTechnical ? (
+                <>
+                  2-D Matrix Seat Map{" "}
+                  <span className="font-mono text-xs text-slate-500">
+                    M[{matrix.rows}][{matrix.cols}]
+                  </span>
+                </>
+              ) : (
+                "Select a Seat"
+              )}
             </h2>
             {matrix.is_full ? (
               <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-medium text-rose-700">
-                Hall Full (Waitlist Open)
+                Hall Full · Waitlist Open
               </span>
             ) : (
               <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-                {matrix.available_seats} / {matrix.total_seats} Available
+                {matrix.available_seats} of {matrix.total_seats} Available
               </span>
             )}
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
-            Click a green seat to book <span className="font-mono">M[row][col]</span>, or click a red seat to inspect or cancel.
+            Click a green seat to book it, or click a red seat to view details or cancel.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {busiestRow.MAX > 0 && busiestRow.row_label && (
+          {showTechnical && busiestRow.MAX > 0 && busiestRow.row_label && (
             <div
               className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs text-indigo-800"
               title="Lecture L2 Find MAX/LOC algorithm (1-based row position)"
@@ -65,33 +76,34 @@ export function SeatGrid({
           )}
           <button
             type="button"
+            disabled={matrix.is_full}
             onClick={onFindNextAvailable}
-            className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 cursor-pointer"
+            className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
-            Linear Scan: Next Free Seat
+            {showTechnical ? "Linear Scan: Next Free Seat" : "Find Next Free Seat"}
           </button>
         </div>
       </div>
 
       {/* Stage / Screen Bar */}
       <div className="mb-5 flex flex-col items-center">
-        <div className="w-4/5 max-w-xl rounded-t-full border-t-4 border-slate-700 bg-slate-100 py-1.5 text-center text-[11px] font-semibold tracking-[0.2em] text-slate-600">
+        <div className="w-4/5 max-w-xl rounded-t-full border-t-4 border-slate-700 bg-slate-100 py-1.5 text-center text-[11px] font-semibold tracking-[0.22em] text-slate-600">
           {STAGE_LABEL[venueType] || venueName}
         </div>
       </div>
 
-      {/* 2D Matrix Grid */}
+      {/* Seat Grid */}
       <div className="overflow-x-auto pb-2">
         <div className="inline-block min-w-full">
           {/* Column Index Header */}
           <div
             className="mb-1.5 grid items-center gap-1.5"
             style={{
-              gridTemplateColumns: `2.5rem repeat(${matrix.cols}, minmax(2.4rem, 1fr))`,
+              gridTemplateColumns: `2.25rem repeat(${matrix.cols}, minmax(2.35rem, 1fr))`,
             }}
           >
             <div className="text-center font-mono text-[10px] font-semibold text-slate-400">
-              R\C
+              {showTechnical ? "R\\C" : ""}
             </div>
             {Array.from({ length: matrix.cols }, (_, c) => (
               <div
@@ -112,10 +124,10 @@ export function SeatGrid({
                   key={rIdx}
                   className="grid items-center gap-1.5"
                   style={{
-                    gridTemplateColumns: `2.5rem repeat(${matrix.cols}, minmax(2.4rem, 1fr))`,
+                    gridTemplateColumns: `2.25rem repeat(${matrix.cols}, minmax(2.35rem, 1fr))`,
                   }}
                 >
-                  <div className="flex h-9 items-center justify-center rounded bg-slate-100 font-mono text-xs font-semibold text-slate-600">
+                  <div className="flex h-9 items-center justify-center rounded-md bg-slate-100 font-mono text-xs font-semibold text-slate-600">
                     {rowLetter}
                   </div>
                   {rowCells.map((cell) => {
@@ -142,12 +154,12 @@ export function SeatGrid({
                         onClick={() => onSelectSeat(cell)}
                         title={
                           isBooked
-                            ? `${cell.seat_code} (M[${cell.row}][${cell.col}]) - Booked by ${cell.customer_name} (${cell.customer_id}, ${getPriorityLabel(cell.priority)})`
-                            : `${cell.seat_code} (M[${cell.row}][${cell.col}]) - Available`
+                            ? `${cell.seat_code} - Booked by ${cell.customer_name} (${cell.customer_id}, ${getPriorityLabel(cell.priority)})`
+                            : `${cell.seat_code} - Available`
                         }
-                        className={`flex h-9 flex-col items-center justify-center rounded-md border font-mono text-[11px] font-semibold transition cursor-pointer ${styleClasses}`}
+                        className={`flex h-9 items-center justify-center rounded-lg border font-mono text-[11px] font-semibold transition cursor-pointer ${styleClasses}`}
                       >
-                        <span>{cell.seat_code}</span>
+                        {cell.seat_code}
                       </button>
                     );
                   })}
@@ -158,7 +170,7 @@ export function SeatGrid({
         </div>
       </div>
 
-      {/* Legend + Selected Matrix Cell Readout */}
+      {/* Legend + Selected Seat */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-600">
         <div className="flex flex-wrap items-center gap-4">
           <span className="flex items-center gap-1.5">
@@ -176,10 +188,13 @@ export function SeatGrid({
         </div>
 
         {selectedSeat ? (
-          <div className="font-mono text-xs text-slate-700">
-            Selected: <span className="font-semibold text-indigo-700">{selectedSeat.seat_code}</span>{" "}
-            = M[{selectedSeat.row}][{selectedSeat.col}] (Row {selectedSeat.display_row}, Col{" "}
-            {selectedSeat.display_col})
+          <div className="text-xs text-slate-700">
+            Selected:{" "}
+            <span className="font-mono font-semibold text-indigo-700">{selectedSeat.seat_code}</span>{" "}
+            <span className="text-slate-500">
+              (Row {selectedSeat.display_row}, Seat {selectedSeat.display_col}
+              {showTechnical ? ` · M[${selectedSeat.row}][${selectedSeat.col}]` : ""})
+            </span>
           </div>
         ) : (
           <div className="text-xs text-slate-400">No seat selected</div>

@@ -30,7 +30,7 @@ export function CustomVenueModal({ open, busy, onClose, onCreate }: CustomVenueM
     e.preventDefault();
     setErr(null);
     if (!name.trim()) {
-      setErr("Venue name is required.");
+      setErr("Please enter a hall name.");
       return;
     }
     try {
@@ -45,29 +45,30 @@ export function CustomVenueModal({ open, busy, onClose, onCreate }: CustomVenueM
       setDescription("");
       onClose();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to create venue.");
+      setErr(e instanceof Error ? e.message : "Could not create hall.");
     }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-base font-semibold text-slate-900">
-            Configure New Venue Matrix
-          </h3>
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">Add New Hall</h3>
+            <p className="text-xs text-slate-500">Set the hall name and seating size.</p>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 cursor-pointer"
+            className="rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
           <div>
-            <label className="mb-1 block font-medium text-slate-700">Venue Name</label>
+            <label className="mb-1 block font-medium text-slate-700">Hall Name</label>
             <input
               type="text"
               value={name}
@@ -77,16 +78,16 @@ export function CustomVenueModal({ open, busy, onClose, onCreate }: CustomVenueM
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2.5">
             <div>
               <label className="mb-1 block font-medium text-slate-700">Type</label>
               <select
                 value={venueType}
                 onChange={(e) => setVenueType(e.target.value as VenueType)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs focus:border-indigo-500 focus:outline-none"
               >
                 <option value="cinema">Cinema</option>
-                <option value="university">University</option>
+                <option value="university">Lecture Hall</option>
                 <option value="event_hall">Event Hall</option>
                 <option value="custom">Custom</option>
               </select>
@@ -99,35 +100,35 @@ export function CustomVenueModal({ open, busy, onClose, onCreate }: CustomVenueM
                 max={26}
                 value={rows}
                 onChange={(e) => setRows(Number(e.target.value))}
-                className="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-xs"
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block font-medium text-slate-700">Cols (1–30)</label>
+              <label className="mb-1 block font-medium text-slate-700">Seats / Row</label>
               <input
                 type="number"
                 min={1}
                 max={30}
                 value={cols}
                 onChange={(e) => setCols(Number(e.target.value))}
-                className="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-xs"
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block font-medium text-slate-700">Description (optional)</label>
+            <label className="mb-1 block font-medium text-slate-700">Notes (optional)</label>
             <input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder={`${rows}x${cols} hall (${rows * cols} seats)`}
+              placeholder={`${rows} rows × ${cols} seats (${rows * cols} total)`}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
             />
           </div>
 
           {err && (
-            <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700">
               {err}
             </div>
           )}
@@ -136,7 +137,7 @@ export function CustomVenueModal({ open, busy, onClose, onCreate }: CustomVenueM
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-300 px-3 py-2 font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="rounded-lg border border-slate-300 px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Cancel
             </button>
@@ -145,7 +146,7 @@ export function CustomVenueModal({ open, busy, onClose, onCreate }: CustomVenueM
               disabled={busy}
               className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
             >
-              {busy ? "Creating..." : `Create ${rows}×${cols} Matrix`}
+              {busy ? "Creating..." : `Create Hall (${rows * cols} seats)`}
             </button>
           </div>
         </form>

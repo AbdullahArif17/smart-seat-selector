@@ -39,75 +39,77 @@ The production Neon database currently has four halls with sample data ready to 
 
 ## Using the app
 
-### Switching or adding venues
+The top bar has two views: **Seat Booking** (simple everyday booking) and **DSA Inspector** (live data structure visuals, stack/queue pointers, and step traces).
 
-Use the venue tabs across the top bar to switch halls. Click `+ New Venue` if you want to create a custom matrix (anywhere from 1 to 26 rows and 1 to 30 columns).
+### Switching or adding halls
 
-Three quick demo buttons sit in the header:
+Use the hall pills under the header to switch halls and see how many seats are free. Open `Manage Hall` in the top right to access quick actions:
 - `Load Sample Bookings` inserts up to 6 varied student records (`CSC-25F-*`) into free seats.
-- `Fill Hall (Test Waitlist)` fills every empty seat left in the hall so you can test the waiting queue without clicking 90 times.
-- `Reset Venue` wipes active bookings, waitlist entries, and undo history for the current hall.
+- `Fill Hall (Test Waitlist)` fills every empty seat left in the hall so you can test the waiting list without clicking 90 times.
+- `Reset Current Hall` wipes active bookings, waitlist entries, and undo history for the current hall.
+- `+ Add New Hall` creates a custom seating layout (1 to 26 rows, 1 to 30 seats per row).
 
 ### Booking a seat and duplicate checks
 
-1. Click any green seat on the grid, or click `Linear Scan: Next Free Seat` to jump straight to the first open cell (`LOC`).
-2. Fill in a Customer / Student ID, Customer Name, and Priority (`1` Standard, `2` Priority/Senior, `3` Faculty/VIP).
+1. Click any green seat on the grid, or click `Find Next Free Seat` to jump straight to the first open seat.
+2. Fill in a Student / Customer ID, Full Name, and Priority (`1` Standard, `2` Priority/Senior, `3` Faculty/VIP).
 3. Click `Confirm Booking`.
 
-If you enter a seat that is already taken, or reuse a Customer ID that already holds an active seat in the same hall, the backend returns HTTP `409` and shows why it was blocked.
+Higher priority bookings appear first in the **Bookings** table by default. If you enter a seat that is already taken, or reuse a Customer ID that already holds an active seat in the same hall, the backend returns HTTP `409` and shows why it was blocked.
 
 ### Canceling a seat and priority waitlist assignment
 
 Switch to **Waitlist Demo Lab** (or fill any hall and add someone through the waitlist form once `Join Waiting List (Hall Full)` appears). Higher priority customers (`P3` VIP, then `P2` Priority, then `P1` Standard) move toward `FRONT`, while equal priorities keep FIFO arrival order.
 
-1. Click any red booked seat on the matrix.
-2. In the booking card on the right, click `Cancel Seat`.
-3. Because the queue is not empty, the app frees that seat, dequeues the `FRONT` customer (highest priority first), and books them into that exact seat automatically.
+1. Click any red booked seat on the map.
+2. In the details card on the right, click `Cancel Seat` (or click `Cancel` in the **Bookings** table).
+3. If someone is waiting, the app frees that seat, dequeues the `FRONT` customer (highest priority first), and books them into that seat automatically.
 
 ### Undoing actions (LIFO stack)
 
-The **LIFO Undo Stack** panel displays `TOS` / `MAXSTK` (max capacity 50) from top to bottom. Click `Undo Last Action (POP)` to roll back the latest action:
+In **Seat Booking**, the **Last Action** bar lets you undo the most recent change in one click. To see every stack frame (`TOS` / `MAXSTK`, max capacity 50), switch to **DSA Inspector -> Stack & Queue** and click `Undo Last Action (POP)`:
 
 - Undoing a `book` cancels the booking and removes it from the matrix, lists, BST, and heap.
 - Undoing a `cancel` restores the booking (as long as nobody else booked that seat afterward).
 - Undoing a `waitlist_join` removes that waiting customer.
-- Undoing a `cancel_and_assign` reverts the auto-assigned booking, puts the waitlist customer back at `FRONT`, and restores the original seat holder.
+- Undoing a `cancel_and_assign` reverts the auto-assigned booking, puts the waitlist customer back at `FRONT` of their priority group, and restores the original seat holder.
 
 If `TOS=0`, clicking `Undo Last Action (POP)` triggers a `Stack Underflow` error (`HTTP 400`).
 
 ### Searching and sorting bookings
 
-In the **Booking Records · Search & Sort** section:
+In the **Bookings** table below the seat map:
 
-- **Search (`GET /api/search`)** supports searching by `Seat Code`, `Customer Name`, or `Customer ID` using `Linear Search`, `Binary Search` (pre-sorts ascending if needed), `Unsorted SLL Search`, or `SRCHSL (Descending)` (`seat_code` descending early-exit search).
-- **Sort (`GET /api/sort`)** sorts by seat code, customer name, customer ID, row/col, priority, or timestamp in ascending or descending order using `Selection Sort`, `Insertion Sort`, `Bubble Sort`, `Merge Sort`, or `Quick Sort`.
+- Use the quick bar to search by Name, Seat Code, or Customer ID, or switch the sort preset (`Priority (High to Low)`, `Seat (A to Z)`, `Name (A to Z)`, `Newest Booked`).
+- Click `Search / Sort Algorithms` to reveal the CSC-102 algorithm pickers (`Linear Search`, `Binary Search`, `Unsorted SLL Search`, `SRCHSL`, and `Selection`, `Insertion`, `Bubble`, `Merge`, `Quick` Sort).
 
-After running a search or sort, switch to the `Search & Sort Dry Run` tab below to check the comparison steps and pass-by-pass snapshots.
+After running an algorithm, click `View steps in DSA Inspector` (or open **DSA Inspector -> Search & Sort Dry Run**) to see every comparison and pass snapshot.
 
 ### Live DSA Inspector tabs
 
-Below the bookings table, eight tabs let you look at the live state of each structure in memory:
+Switch to **DSA Inspector** at the top to see the live state of every structure in memory across nine tabs:
 
-- `Before / After Traces` shows the `BEFORE`, `POINTER CHANGES`, and `AFTER` snapshots for the last mutation.
+- `Pointer Traces` shows `BEFORE`, `POINTER CHANGES`, and `AFTER` snapshots for the latest operation.
+- `Stack & Queue` shows the full LIFO Undo Stack (`TOS`, `MAXSTK`, linked addresses) beside the Priority Waiting Queue (`FRONT`, `REAR`, `COUNT`, `MAXSIZE`).
 - `Singly & Sorted LL` shows the chronological `HEAD -> ... -> NULL` history next to the `FINDA` ascending list (`A1 -> A4 -> A5...`). `FINDA` (ascending insertion) is kept separate from `SRCHSL` (descending search).
-- `Doubly LL (2-Way)` shows `[PREV | DATA | NEXT]` nodes. Use `⏮ HEAD`, `← CUR→PREV`, `CUR→NEXT →`, and `TAIL ⏭` to step the cursor.
-- `Circular LL & Josephus` displays the venue row ring (`TAIL->NEXT == HEAD`), lets you step `PTR = PTR->NEXT` around the circle with `Rotate Next (PTR = PTR→NEXT)`, and includes the Josephus simulator (default `N=10, M=3`, survivor `#5`).
-- `BST & Traversals` displays the `customer_id` Binary Search Tree (`L < Node < R`), prints Preorder, Inorder, Postorder, and Level-Order (BFS queue) outputs, and lets you trace an `O(h)` lookup via `Trace BST Search`.
+- `Doubly LL` shows `[PREV | DATA | NEXT]` nodes. Use `⏮ HEAD`, `← CUR→PREV`, `CUR→NEXT →`, and `TAIL ⏭` to step the cursor.
+- `Circular & Josephus` displays the venue row ring (`TAIL->NEXT == HEAD`), lets you step `PTR = PTR->NEXT` around the circle with `Rotate Next (PTR = PTR→NEXT)`, and includes the Josephus simulator (default `N=10, M=3`, survivor `#5`).
+- `BST` displays the `customer_id` Binary Search Tree (`L < Node < R`), prints Preorder, Inorder, Postorder, and Level-Order (BFS queue) outputs, and lets you trace an `O(h)` lookup via `Trace BST Search`.
 - `Max-Heap (Priority)` shows the `Priority Extraction Order (deleteMax)` list ranked `P3 -> P2 -> P1`, along with the 1-based binary heap array `A[1..N]` (`Parent (i/2)`, `Left (2i)`, `Right (2i+1)`).
-- `Hash Table (O(1))` lets you switch between `Separate Chaining`, `Linear Probing + Tombstones`, `Quadratic Probing`, and `Double Hashing`, check load factor and collision count, and run `Hash Lookup` to see Base-37 string encoding and the probe path for any Customer ID.
+- `Hash Table` lets you switch between `Separate Chaining`, `Linear Probing + Tombstones`, `Quadratic Probing`, and `Double Hashing`, check load factor and collision count, and run `Hash Lookup` to see Base-37 string encoding and the probe path for any Customer ID.
 - `Search & Sort Dry Run` shows the latest search trace, sorting pass snapshots, and the `MAX / LOC / K` busiest-row scan table.
 
 ## Quick 3-minute viva flow
 
 If you are presenting this in class or lab:
 
-1. Open **Galaxy Cinema Hall**, point out the `Neon PostgreSQL Connected` pill and `Busiest Row` (`MAX=3, LOC=1`).
-2. Click `Linear Scan: Next Free Seat`, enter a new Student ID with Priority `3`, and book it.
-3. Open **Before / After Traces** to show pointer changes across the Matrix, SLL, FINDA, DLL, BST, Max-Heap, and Undo Stack.
-4. Run a `Binary Search` and a `Quick Sort` (or `Merge Sort`), then inspect the passes in **Search & Sort Dry Run**.
-5. Check **BST & Traversals** (trace `CSC-25F-045`), **Max-Heap**, and **Hash Table (O(1))** (toggle to `Linear Probing` or `Double Hashing` and run `Hash Lookup`).
-6. Switch to **Waitlist Demo Lab**, click any red seat, and click `Cancel Seat` to watch the `FRONT` waiting customer auto-assign to that seat.
-7. Click `Undo Last Action (POP)` to roll back the assignment and return the waiting customer to the queue.
+1. Open **Galaxy Cinema Hall**, point out the `Synced` status dot, then switch to **DSA Inspector** to show the `2-D Seat Matrix` and `Busiest Row` (`MAX=3, LOC=1`) cards.
+2. Switch back to **Seat Booking**, click `Find Next Free Seat`, enter a new Student ID with Priority `3`, and book it.
+3. Click `See DSA Trace` in the banner to open **Pointer Traces** across the Matrix, SLL, FINDA, DLL, BST, Max-Heap, and Undo Stack.
+4. On **Bookings**, open `Search / Sort Algorithms`, run `Binary Search` and `Quick Sort` (or `Merge Sort`), and click `View passes in DSA Inspector` for **Search & Sort Dry Run**.
+5. Check **BST** (trace `CSC-25F-045`), **Max-Heap (Priority)**, and **Hash Table** (toggle to `Linear Probing` or `Double Hashing` and run `Hash Lookup`).
+6. Switch to **Waitlist Demo Lab**, click any red seat, and cancel it to watch the `FRONT` waiting customer auto-assign to that seat.
+7. Click `Undo` in the **Last Action** bar (or `Undo Last Action (POP)` in **Stack & Queue**) to roll back the assignment.
 
 ## Course topic to code map
 

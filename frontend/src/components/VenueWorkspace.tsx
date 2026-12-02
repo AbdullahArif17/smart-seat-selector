@@ -16,21 +16,13 @@ import type {
 import { BookingForm } from "@/components/BookingForm";
 import { BookingTable } from "@/components/BookingTable";
 import { CustomVenueModal } from "@/components/CustomVenueModal";
-import { DSAInspectorTabs } from "@/components/DSAInspectorTabs";
+import { DSAInspectorTabs, type InspectorTab } from "@/components/DSAInspectorTabs";
 import { SeatGrid } from "@/components/SeatGrid";
-import { UndoStackPanel } from "@/components/UndoStackPanel";
 import { WaitlistPanel } from "@/components/WaitlistPanel";
 
 interface VenueWorkspaceProps {
   initialVenueId?: number;
 }
-
-const VENUE_BADGE: Record<VenueType, string> = {
-  cinema: "Cinema Hall",
-  university: "University Hall",
-  event_hall: "Event Hall",
-  custom: "Custom Matrix",
-};
 
 export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
   const [venues, setVenues] = useState<Venue[]>([]);
@@ -40,6 +32,9 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
   const [seatCodeInput, setSeatCodeInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [viewMode, setViewMode] = useState<"booking" | "dsa">("booking");
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("traces");
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [banner, setBanner] = useState<{ type: "success" | "error" | "info"; text: string } | null>(
     null
   );
@@ -382,83 +377,155 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
     }
   };
 
+  const topUndoItem = bundle?.undo_stack.items[0] ?? null;
+
   return (
     <div className="min-h-screen bg-[#F5F7FA] text-slate-900">
       {/* Header */}
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <Link href="/" className="text-lg font-bold tracking-tight text-slate-900">
-                Smart Seat Selector
-              </Link>
-              <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-700 border border-indigo-200">
-                CSC-102 DSA
-              </span>
-              {bundle && (
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Link href="/" className="text-lg font-bold tracking-tight text-slate-900">
+              Smart Seat Selector
+            </Link>
+            {bundle && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                  bundle.storage_mode === "neon_postgres"
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-amber-50 text-amber-800"
+                }`}
+              >
                 <span
-                  className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-medium border ${
-                    bundle.storage_mode === "neon_postgres"
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                      : "border-amber-200 bg-amber-50 text-amber-800"
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    bundle.storage_mode === "neon_postgres" ? "bg-emerald-500" : "bg-amber-500"
                   }`}
-                >
-                  {bundle.storage_mode === "neon_postgres"
-                    ? "Neon PostgreSQL Connected"
-                    : "In-Memory Demo Mode"}
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 text-xs text-slate-500">
-              CSC-102 Data Structures &amp; Algorithms (Dr. Syeda Nazia Ashraf) · Matrix, Linked Lists, Stack, Queue, Search &amp; Sort
-            </p>
+                />
+                {bundle.storage_mode === "neon_postgres" ? "Synced" : "Demo"}
+              </span>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={busy || loading}
-              onClick={handleDemoSeed}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-            >
-              Load Sample Bookings
-            </button>
-            <button
-              type="button"
-              disabled={busy || loading}
-              onClick={handleDemoFill}
-              className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
-            >
-              Fill Hall (Test Waitlist)
-            </button>
-            <button
-              type="button"
-              disabled={busy || loading}
-              onClick={handleResetVenue}
-              className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
-            >
-              Reset Venue
-            </button>
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
-            >
-              + New Venue
-            </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Mode Switch */}
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode("booking")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  viewMode === "booking"
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Seat Booking
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("dsa")}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  viewMode === "dsa"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <span>DSA Inspector</span>
+                {traces.length > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none ${
+                      viewMode === "dsa"
+                        ? "bg-indigo-500 text-white"
+                        : "bg-indigo-100 text-indigo-700"
+                    }`}
+                  >
+                    {traces.length}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {/* Hall Actions Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setToolsOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <span>Manage Hall</span>
+                <span className="text-[10px] text-slate-400">▾</span>
+              </button>
+
+              {toolsOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setToolsOpen(false)}
+                  />
+                  <div className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg text-xs">
+                    <button
+                      type="button"
+                      disabled={busy || loading}
+                      onClick={() => {
+                        setToolsOpen(false);
+                        handleDemoSeed();
+                      }}
+                      className="w-full rounded-lg px-3 py-2 text-left font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                    >
+                      Load Sample Bookings
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || loading}
+                      onClick={() => {
+                        setToolsOpen(false);
+                        handleDemoFill();
+                      }}
+                      className="w-full rounded-lg px-3 py-2 text-left font-medium text-amber-800 hover:bg-amber-50 disabled:opacity-50 cursor-pointer"
+                    >
+                      Fill Hall (Test Waitlist)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || loading}
+                      onClick={() => {
+                        setToolsOpen(false);
+                        handleResetVenue();
+                      }}
+                      className="w-full rounded-lg px-3 py-2 text-left font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50 cursor-pointer"
+                    >
+                      Reset Current Hall
+                    </button>
+                    <div className="my-1 border-t border-slate-100" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setToolsOpen(false);
+                        setModalOpen(true);
+                      }}
+                      className="w-full rounded-lg px-3 py-2 text-left font-semibold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
+                    >
+                      + Add New Hall
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Venue Selector Tabs */}
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 border-t border-slate-100 px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-2 border-t border-slate-100 px-4 py-2.5 sm:px-6">
           {venues.map((v) => {
             const active = v.id === activeVenueId;
+            const total = v.total_seats ?? v.total_rows * v.total_cols;
+            const booked = v.booked_seats ?? 0;
+            const free = Math.max(0, total - booked);
             return (
               <button
                 key={v.id}
                 type="button"
                 onClick={() => switchVenue(v.id)}
-                className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition cursor-pointer ${
+                className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs transition cursor-pointer ${
                   active
                     ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
                     : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
@@ -466,18 +533,15 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
               >
                 <span className="font-semibold">{v.name}</span>
                 <span
-                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
-                    active ? "bg-indigo-500 text-white" : "bg-white text-slate-500"
+                  className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] ${
+                    active
+                      ? "bg-indigo-500 text-white"
+                      : free === 0
+                      ? "bg-rose-100 text-rose-700"
+                      : "bg-white text-slate-500"
                   }`}
                 >
-                  {VENUE_BADGE[v.venue_type]} · {v.total_rows}×{v.total_cols}
-                </span>
-                <span
-                  className={`font-mono text-[10px] ${
-                    active ? "text-indigo-100" : "text-slate-400"
-                  }`}
-                >
-                  {v.booked_seats ?? 0}/{v.total_seats ?? v.total_rows * v.total_cols}
+                  {free === 0 ? "Full" : `${free} free`}
                 </span>
               </button>
             );
@@ -485,11 +549,11 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-[1320px] space-y-5 px-4 py-6 sm:px-6">
         {/* Status Banner */}
         {banner && (
           <div
-            className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-medium ${
+            className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-medium ${
               banner.type === "error"
                 ? "border-rose-200 bg-rose-50 text-rose-800"
                 : banner.type === "info"
@@ -498,24 +562,38 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
             }`}
           >
             <span>{banner.text}</span>
-            <button
-              type="button"
-              onClick={() => setBanner(null)}
-              className="ml-4 font-bold opacity-60 hover:opacity-100 cursor-pointer"
-            >
-              ✕
-            </button>
+            <div className="flex items-center gap-3">
+              {viewMode === "booking" && traces.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInspectorTab("traces");
+                    setViewMode("dsa");
+                  }}
+                  className="font-semibold underline underline-offset-2 hover:opacity-80 cursor-pointer"
+                >
+                  See DSA Trace →
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setBanner(null)}
+                className="font-bold opacity-60 hover:opacity-100 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
           </div>
         )}
 
         {loading || !bundle ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
             Loading venue seats...
           </div>
-        ) : (
+        ) : viewMode === "booking" ? (
           <>
-            {/* Top Grid: Seat Matrix (Left) + Booking / Waitlist / Undo (Right) */}
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+            {/* Top Grid: Seat Map (Left) + Booking / Undo Card (Right) */}
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
               <div className="xl:col-span-8">
                 <SeatGrid
                   venueType={bundle.venue.venue_type}
@@ -528,31 +606,51 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
                 />
               </div>
 
-              <div className="space-y-5 xl:col-span-4">
+              <div className="space-y-4 xl:col-span-4">
                 <BookingForm
                   venueId={activeVenueId}
                   isFull={bundle.matrix.is_full}
+                  hasWaitlist={!bundle.waitlist.is_empty}
                   selectedSeat={selectedSeat}
                   seatCodeInput={seatCodeInput}
                   onSeatCodeInputChange={setSeatCodeInput}
+                  onClearSelection={() => selectSeatCell(null)}
                   busy={busy}
                   onBook={handleBook}
                   onCancelBooking={handleCancelBooking}
                   onJoinWaitlist={handleJoinWaitlist}
                 />
 
-                <UndoStackPanel
-                  stack={bundle.undo_stack}
-                  busy={busy}
-                  onUndo={handleUndo}
-                />
+                {/* Compact Undo Card */}
+                <section className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-xs">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                      Last Action
+                    </div>
+                    <div className="truncate text-xs font-medium text-slate-700">
+                      {topUndoItem
+                        ? `${topUndoItem.action_type.replace(/_/g, " ")}: ${topUndoItem.seat_code || "-"} (${topUndoItem.customer_name})`
+                        : "Nothing to undo"}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy || bundle.undo_stack.is_empty}
+                    onClick={handleUndo}
+                    className="shrink-0 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    Undo{bundle.undo_stack.size > 0 ? ` (${bundle.undo_stack.size})` : ""}
+                  </button>
+                </section>
               </div>
             </div>
 
-            {/* Waitlist Queue Panel */}
-            <WaitlistPanel waitlist={bundle.waitlist} isFull={bundle.matrix.is_full} />
+            {/* Waitlist Panel (only shown when full or someone is waiting) */}
+            {(bundle.matrix.is_full || !bundle.waitlist.is_empty) && (
+              <WaitlistPanel waitlist={bundle.waitlist} isFull={bundle.matrix.is_full} />
+            )}
 
-            {/* Booking Records + Search & Sort */}
+            {/* Bookings Table */}
             <BookingTable
               bookings={bundle.bookings}
               busy={busy}
@@ -565,9 +663,58 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
               activeSearchResult={searchResult}
               activeSortResult={sortResult}
               tableViewMode={tableViewMode}
+              onInspectDryRun={() => {
+                setInspectorTab("dryrun");
+                setViewMode("dsa");
+              }}
             />
+          </>
+        ) : (
+          <>
+            {/* Quick Summary Strip in DSA Inspector Mode */}
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs shadow-xs">
+                <div className="text-slate-400 font-medium">2-D Seat Matrix</div>
+                <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                  M[{bundle.matrix.rows}][{bundle.matrix.cols}]
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-500">
+                  {bundle.matrix.booked_seats}/{bundle.matrix.total_seats} booked
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs shadow-xs">
+                <div className="text-slate-400 font-medium">Busiest Row (MAX/LOC)</div>
+                <div className="mt-1 font-mono text-sm font-semibold text-indigo-700">
+                  {bundle.busiest_row.MAX > 0 && bundle.busiest_row.row_label
+                    ? `Row ${bundle.busiest_row.row_label}`
+                    : "None"}
+                </div>
+                <div className="mt-0.5 font-mono text-[11px] text-slate-500">
+                  MAX={bundle.busiest_row.MAX}, LOC={bundle.busiest_row.LOC}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs shadow-xs">
+                <div className="text-slate-400 font-medium">LIFO Undo Stack</div>
+                <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                  TOS={bundle.undo_stack.tos ?? bundle.undo_stack.size} /{" "}
+                  {bundle.undo_stack.maxstk ?? bundle.undo_stack.max_size}
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-500">
+                  {bundle.undo_stack.is_empty ? "Empty (Underflow ready)" : "Active stack frames"}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs shadow-xs">
+                <div className="text-slate-400 font-medium">Priority Waiting Queue</div>
+                <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                  COUNT={bundle.waitlist.count ?? bundle.waitlist.size} /{" "}
+                  {bundle.waitlist.maxsize ?? bundle.waitlist.max_size}
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-500">
+                  {bundle.waitlist.is_empty ? "FRONT = NULL" : `FRONT: ${bundle.waitlist.items[0]?.customer_name}`}
+                </div>
+              </div>
+            </div>
 
-            {/* Live DSA Inspector */}
             <DSAInspectorTabs
               key={bundle.venue.id}
               traces={traces}
@@ -581,6 +728,13 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
               busiestRow={bundle.busiest_row}
               searchResult={searchResult}
               sortResult={sortResult}
+              undoStack={bundle.undo_stack}
+              waitlist={bundle.waitlist}
+              isFull={bundle.matrix.is_full}
+              busy={busy}
+              onUndo={handleUndo}
+              activeTab={inspectorTab}
+              onTabChange={setInspectorTab}
               onMoveDllCursor={handleMoveDllCursor}
               onRotateCircular={handleRotateCircular}
               onRunJosephus={async (n, m) => {

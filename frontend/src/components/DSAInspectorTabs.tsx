@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { getPriorityBadgeClass, getPriorityLabel } from "@/lib/priority";
+import { UndoStackPanel } from "@/components/UndoStackPanel";
+import { WaitlistPanel } from "@/components/WaitlistPanel";
 import type {
   BSTNodeVisual,
   BSTSearchResponse,
@@ -19,7 +21,20 @@ import type {
   SLLVisual,
   SortedSLLVisual,
   SortResponse,
+  StackVisual,
+  WaitlistVisual,
 } from "@/types";
+
+export type InspectorTab =
+  | "traces"
+  | "stack_queue"
+  | "sll"
+  | "dll"
+  | "cll"
+  | "bst"
+  | "heap"
+  | "hash"
+  | "dryrun";
 
 interface DSAInspectorTabsProps {
   traces: DSATrace[];
@@ -33,6 +48,13 @@ interface DSAInspectorTabsProps {
   busiestRow: BusiestRowInfo;
   searchResult: SearchResponse | null;
   sortResult: SortResponse | null;
+  undoStack?: StackVisual;
+  waitlist?: WaitlistVisual;
+  isFull?: boolean;
+  busy?: boolean;
+  onUndo?: () => Promise<void>;
+  activeTab?: InspectorTab;
+  onTabChange?: (tab: InspectorTab) => void;
   onMoveDllCursor: (direction: "next" | "prev" | "head" | "tail") => Promise<void>;
   onRotateCircular: (action: "rotate" | "reset") => Promise<void>;
   onRunJosephus: (n: number, m: number) => Promise<JosephusResponse | null>;
@@ -42,8 +64,6 @@ interface DSAInspectorTabsProps {
     key?: string
   ) => Promise<HashInspectResponse | null>;
 }
-
-type InspectorTab = "traces" | "sll" | "dll" | "cll" | "bst" | "heap" | "hash" | "dryrun";
 
 function renderBstTree(node: BSTNodeVisual | null, label = "ROOT", depth = 0): React.ReactNode {
   if (!node) return null;
@@ -83,13 +103,25 @@ export function DSAInspectorTabs({
   busiestRow,
   searchResult,
   sortResult,
+  undoStack,
+  waitlist,
+  isFull = false,
+  busy = false,
+  onUndo,
+  activeTab: controlledTab,
+  onTabChange,
   onMoveDllCursor,
   onRotateCircular,
   onRunJosephus,
   onSearchBst,
   onInspectHashTable,
 }: DSAInspectorTabsProps) {
-  const [activeTab, setActiveTab] = useState<InspectorTab>("traces");
+  const [internalTab, setInternalTab] = useState<InspectorTab>("traces");
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = (tab: InspectorTab) => {
+    setInternalTab(tab);
+    onTabChange?.(tab);
+  };
   const [josN, setJosN] = useState(10);
   const [josM, setJosM] = useState(3);
   const [josResult, setJosResult] = useState<JosephusResponse | null>(null);
@@ -131,27 +163,28 @@ export function DSAInspectorTabs({
       : hashTable;
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
             DSA Inspector
           </h2>
           <p className="text-xs text-slate-500">
-            Check the matrix, linked lists, stack, queue, BST, heap, hash table, and dry-run traces.
+            Pick a data structure below to see how bookings and pointer updates work behind the scenes.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
           {(
             [
-              ["traces", "Before / After Traces"],
+              ["traces", "Pointer Traces"],
+              ["stack_queue", "Stack & Queue"],
               ["sll", "Singly & Sorted LL"],
-              ["dll", "Doubly LL (2-Way)"],
-              ["cll", "Circular LL & Josephus"],
-              ["bst", "BST & Traversals"],
+              ["dll", "Doubly LL"],
+              ["cll", "Circular & Josephus"],
+              ["bst", "BST"],
               ["heap", "Max-Heap (Priority)"],
-              ["hash", "Hash Table (O(1))"],
+              ["hash", "Hash Table"],
               ["dryrun", "Search & Sort Dry Run"],
             ] as Array<[InspectorTab, string]>
           ).map(([id, label]) => (
@@ -170,6 +203,14 @@ export function DSAInspectorTabs({
           ))}
         </div>
       </div>
+
+      {/* TAB: STACK & QUEUE (LIFO + PRIORITY QUEUE) */}
+      {activeTab === "stack_queue" && undoStack && waitlist && onUndo && (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <UndoStackPanel stack={undoStack} busy={busy} onUndo={onUndo} />
+          <WaitlistPanel waitlist={waitlist} isFull={isFull} showTechnical />
+        </div>
+      )}
 
       {/* TAB 1: BEFORE / POINTER CHANGES / AFTER */}
       {activeTab === "traces" && (
