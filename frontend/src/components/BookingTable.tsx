@@ -45,6 +45,7 @@ export function BookingTable({
 
   const [quickSort, setQuickSort] = useState<QuickSortPreset>("priority_desc");
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showInlineSteps, setShowInlineSteps] = useState(true);
 
   const [sortBy, setSortBy] = useState<"seat_code" | "customer_name" | "customer_id" | "row_col" | "priority" | "booked_at">("priority");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
@@ -56,6 +57,7 @@ export function BookingTable({
       onClearSearchSort();
       return;
     }
+    setShowInlineSteps(true);
     await onSearch({
       query: query.trim(),
       type: searchField,
@@ -69,6 +71,7 @@ export function BookingTable({
       onClearSearchSort();
       return;
     }
+    setShowInlineSteps(true);
     if (preset === "seat_asc") {
       await onSort({ by: "seat_code", order: "asc", algorithm: sortAlgo });
     } else if (preset === "name_asc") {
@@ -79,6 +82,7 @@ export function BookingTable({
   };
 
   const handleSortRun = async () => {
+    setShowInlineSteps(true);
     await onSort({
       by: sortBy,
       order: sortOrder,
@@ -207,9 +211,10 @@ export function BookingTable({
             <button
               type="button"
               disabled={busy || !query.trim()}
-              onClick={() =>
-                onSearch({ query: query.trim(), type: searchField, algorithm: searchAlgo })
-              }
+              onClick={() => {
+                setShowInlineSteps(true);
+                onSearch({ query: query.trim(), type: searchField, algorithm: searchAlgo });
+              }}
               className="rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 cursor-pointer"
             >
               Run Search Trace
@@ -269,41 +274,100 @@ export function BookingTable({
         </div>
       )}
 
-      {/* Result Banner */}
+      {/* Result Banner + Inline Step Breakdown */}
       {tableViewMode === "search" && activeSearchResult && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
-          <span>
-            <span className="font-semibold">{activeSearchResult.algorithm}:</span>{" "}
-            {activeSearchResult.found
-              ? `Found (${activeSearchResult.comparisons ?? activeSearchResult.steps.length} check(s)).`
-              : "No matching booking found."}
-          </span>
-          {onInspectDryRun && (
-            <button
-              type="button"
-              onClick={onInspectDryRun}
-              className="font-semibold text-indigo-700 hover:underline cursor-pointer"
-            >
-              View steps in DSA Inspector →
-            </button>
+        <div className="mb-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-900">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <span className="font-semibold">{activeSearchResult.algorithm}:</span>{" "}
+              {activeSearchResult.found
+                ? `Found (${activeSearchResult.comparisons ?? activeSearchResult.steps.length} check(s)).`
+                : "No matching booking found."}
+            </span>
+            <div className="flex items-center gap-3">
+              {activeSearchResult.steps.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowInlineSteps((v) => !v)}
+                  className="font-semibold text-indigo-800 hover:underline cursor-pointer"
+                >
+                  {showInlineSteps ? "Hide steps" : `Show ${activeSearchResult.steps.length} step(s)`}
+                </button>
+              )}
+              {onInspectDryRun && (
+                <button
+                  type="button"
+                  onClick={onInspectDryRun}
+                  className="font-semibold text-indigo-700 hover:underline cursor-pointer"
+                >
+                  DSA Dry Run →
+                </button>
+              )}
+            </div>
+          </div>
+
+          {showInlineSteps && activeSearchResult.steps.length > 0 && (
+            <div className="mt-2.5 space-y-1 border-t border-indigo-200/70 pt-2.5 font-mono text-[11px]">
+              {activeSearchResult.steps.map((step, i) => (
+                <div
+                  key={i}
+                  className="flex flex-wrap items-center gap-2 rounded-md border border-indigo-100 bg-white px-2.5 py-1.5 text-slate-700"
+                >
+                  <span className="font-bold text-indigo-700">Step {i + 1}:</span>
+                  {Object.entries(step).map(([k, v]) => (
+                    <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px]">
+                      {k}={typeof v === "boolean" ? (v ? "TRUE" : "FALSE") : String(v)}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}
 
       {tableViewMode === "sort" && activeSortResult && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-          <span>
-            Sorted by <span className="font-semibold">{activeSortResult.field}</span> ({activeSortResult.order}) using{" "}
-            <span className="font-semibold">{activeSortResult.algorithm}</span> · {activeSortResult.total_comparisons} comparisons.
-          </span>
-          {onInspectDryRun && (
-            <button
-              type="button"
-              onClick={onInspectDryRun}
-              className="font-semibold text-emerald-800 hover:underline cursor-pointer"
-            >
-              View passes in DSA Inspector →
-            </button>
+        <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Sorted by <span className="font-semibold">{activeSortResult.field}</span> ({activeSortResult.order}) using{" "}
+              <span className="font-semibold">{activeSortResult.algorithm}</span> · {activeSortResult.total_comparisons} comparisons.
+            </span>
+            <div className="flex items-center gap-3">
+              {activeSortResult.passes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowInlineSteps((v) => !v)}
+                  className="font-semibold text-emerald-900 hover:underline cursor-pointer"
+                >
+                  {showInlineSteps ? "Hide passes" : `Show ${activeSortResult.passes.length} pass(es)`}
+                </button>
+              )}
+              {onInspectDryRun && (
+                <button
+                  type="button"
+                  onClick={onInspectDryRun}
+                  className="font-semibold text-emerald-800 hover:underline cursor-pointer"
+                >
+                  DSA Dry Run →
+                </button>
+              )}
+            </div>
+          </div>
+
+          {showInlineSteps && activeSortResult.passes.length > 0 && (
+            <div className="mt-2.5 space-y-1 border-t border-emerald-200/70 pt-2.5 font-mono text-[11px]">
+              {activeSortResult.passes.map((p) => (
+                <div
+                  key={p.pass}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-100 bg-white px-2.5 py-1.5 text-slate-700"
+                >
+                  <span className="font-bold text-emerald-800">Pass {p.pass}</span>
+                  <span>[{p.state.join(", ")}]</span>
+                  <span className="text-slate-500">{p.detail}</span>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}

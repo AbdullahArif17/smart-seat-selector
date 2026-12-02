@@ -57,13 +57,17 @@ Use the hall pills under the header to switch halls and see how many seats are f
 
 Higher priority bookings appear first in the **Bookings** table by default. If you enter a seat that is already taken, or reuse a Customer ID that already holds an active seat in the same hall, the backend returns HTTP `409` and shows why it was blocked.
 
-### Canceling a seat and priority waitlist assignment
+### Waiting list and priority auto-assignment
 
-Switch to **Waitlist Demo Lab** (or fill any hall and add someone through the waitlist form once `Join Waiting List (Hall Full)` appears). Higher priority customers (`P3` VIP, then `P2` Priority, then `P1` Standard) move toward `FRONT`, while equal priorities keep FIFO arrival order.
+The **Waiting List** section stays visible below the seat map at all times. If seats are still open, you can click `Fill Hall & Test Waitlist` directly on that card (or switch to **Waitlist Demo Lab**). Higher priority customers (`P3` VIP, then `P2` Priority, then `P1` Standard) move toward `#1 · Next Seat` (`FRONT`), while equal priorities keep FIFO arrival order.
 
 1. Click any red booked seat on the map.
 2. In the details card on the right, click `Cancel Seat` (or click `Cancel` in the **Bookings** table).
-3. If someone is waiting, the app frees that seat, dequeues the `FRONT` customer (highest priority first), and books them into that seat automatically.
+3. If someone is waiting, the app frees that seat, dequeues the `#1` (`FRONT`) customer, and books them into that seat automatically.
+
+### Live step-by-step execution
+
+Right below the Waiting List, the **Step-by-Step Execution** panel shows numbered steps (`Before` -> `Steps Executed` -> `After`) for every booking, cancellation, waitlist join, undo, or `Find Next Free Seat` linear scan. You can collapse it anytime with `Hide Steps` or jump to **DSA Inspector**.
 
 ### Undoing actions (LIFO stack)
 
@@ -83,7 +87,7 @@ In the **Bookings** table below the seat map:
 - Use the quick bar to search by Name, Seat Code, or Customer ID, or switch the sort preset (`Priority (High to Low)`, `Seat (A to Z)`, `Name (A to Z)`, `Newest Booked`).
 - Click `Search / Sort Algorithms` to reveal the CSC-102 algorithm pickers (`Linear Search`, `Binary Search`, `Unsorted SLL Search`, `SRCHSL`, and `Selection`, `Insertion`, `Bubble`, `Merge`, `Quick` Sort).
 
-After running an algorithm, click `View steps in DSA Inspector` (or open **DSA Inspector -> Search & Sort Dry Run**) to see every comparison and pass snapshot.
+After running an algorithm, comparison steps and pass snapshots appear directly inline under the result banner (`Hide steps` / `Show steps`), or you can click `DSA Dry Run →` to inspect them in **DSA Inspector -> Search & Sort Dry Run**.
 
 ### Live DSA Inspector tabs
 

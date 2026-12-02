@@ -80,6 +80,23 @@ export interface DSATrace {
   [key: string]: unknown;
 }
 
+export interface AvailableSeatStep {
+  K: number;
+  row: number;
+  col: number;
+  seat_code: string;
+  status: string;
+  match: boolean;
+}
+
+export interface AvailableSeatScanResult {
+  found: boolean;
+  LOC: number;
+  seat: { seat_code: string; row: number; col: number } | null;
+  comparisons: number;
+  steps: AvailableSeatStep[];
+}
+
 export interface SLLNodeVisual {
   index: number;
   position: number;

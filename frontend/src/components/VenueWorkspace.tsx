@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import type {
+  AvailableSeatScanResult,
   DSATrace,
   SearchResponse,
   SeatCell,
@@ -17,6 +18,7 @@ import { BookingForm } from "@/components/BookingForm";
 import { BookingTable } from "@/components/BookingTable";
 import { CustomVenueModal } from "@/components/CustomVenueModal";
 import { DSAInspectorTabs, type InspectorTab } from "@/components/DSAInspectorTabs";
+import { OperationStepsPanel } from "@/components/OperationStepsPanel";
 import { SeatGrid } from "@/components/SeatGrid";
 import { WaitlistPanel } from "@/components/WaitlistPanel";
 
@@ -39,6 +41,9 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
     null
   );
   const [traces, setTraces] = useState<DSATrace[]>([]);
+  const [scanResult, setScanResult] = useState<AvailableSeatScanResult | null>(null);
+  const [lastActionLabel, setLastActionLabel] = useState<string | null>(null);
+  const [showStepsPanel, setShowStepsPanel] = useState(true);
   const [searchResult, setSearchResult] = useState<SearchResponse | null>(null);
   const [sortResult, setSortResult] = useState<SortResponse | null>(null);
   const [tableViewMode, setTableViewMode] = useState<"all" | "search" | "sort">("all");
@@ -56,6 +61,8 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
         setVenues(vRes.venues);
         setBundle(bRes);
         setTraces(bRes.last_traces || []);
+        setScanResult(null);
+        setLastActionLabel(bRes.last_traces?.length ? "Latest Saved Action" : null);
         setSelectedSeat(null);
         setSeatCodeInput("");
         setSearchResult(null);
@@ -113,6 +120,9 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
       const res = await api.bookSeat({ venue_id: activeVenueId, ...payload });
       setBundle(res.bundle);
       setTraces(res.traces as DSATrace[]);
+      setScanResult(null);
+      setLastActionLabel(`Booked ${String(res.booking.seat_code || payload.seat_code || "Seat")}`);
+      setShowStepsPanel(true);
       selectSeatCell(null);
       setSearchResult(null);
       setSortResult(null);
@@ -136,6 +146,9 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
       const res = await api.cancelBooking(bookingId);
       setBundle(res.bundle);
       setTraces(res.traces as DSATrace[]);
+      setScanResult(null);
+      setLastActionLabel(res.auto_assigned_booking ? "Canceled & Auto-Assigned from Waitlist" : "Canceled Booking");
+      setShowStepsPanel(true);
       selectSeatCell(null);
       setSearchResult(null);
       setSortResult(null);
@@ -166,6 +179,9 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
       const res = await api.joinWaitlist({ venue_id: activeVenueId, ...payload });
       setBundle(res.bundle);
       setTraces(res.traces as DSATrace[]);
+      setScanResult(null);
+      setLastActionLabel("Joined Priority Waiting List");
+      setShowStepsPanel(true);
       setBanner({ type: "info", text: res.message });
     } catch (e) {
       setBanner({
@@ -184,6 +200,9 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
       const res = await api.undoLastAction(activeVenueId);
       setBundle(res.bundle);
       setTraces(res.traces as DSATrace[]);
+      setScanResult(null);
+      setLastActionLabel("Undid Last Action");
+      setShowStepsPanel(true);
       selectSeatCell(null);
       setSearchResult(null);
       setSortResult(null);
@@ -204,6 +223,13 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
     setBanner(null);
     try {
       const res = await api.findNextAvailableSeat(activeVenueId);
+      setScanResult(res);
+      setLastActionLabel(
+        res.found && res.seat
+          ? `Found Open Seat ${res.seat.seat_code}`
+          : "Hall Full Scan"
+      );
+      setShowStepsPanel(true);
       if (res.found && res.seat && bundle) {
         const cell = bundle.matrix.grid[res.seat.row][res.seat.col];
         selectSeatCell(cell);
@@ -315,6 +341,9 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
       const res = await api.demoSeedBookings(activeVenueId);
       setBundle(res.bundle);
       setTraces(res.bundle.last_traces || []);
+      setScanResult(null);
+      setLastActionLabel("Loaded Sample Bookings");
+      setShowStepsPanel(true);
       setBanner({ type: "success", text: res.message });
       await refreshVenueList();
     } catch (e) {
@@ -330,6 +359,8 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
     try {
       const res = await api.demoFillVenue(activeVenueId);
       setBundle(res.bundle);
+      setScanResult(null);
+      setLastActionLabel("Filled Hall (Waitlist Open)");
       setBanner({ type: "info", text: res.message });
       await refreshVenueList();
     } catch (e) {
@@ -346,6 +377,8 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
       const res = await api.resetVenue(activeVenueId);
       setBundle(res.bundle);
       setTraces([]);
+      setScanResult(null);
+      setLastActionLabel(null);
       selectSeatCell(null);
       setSearchResult(null);
       setSortResult(null);
@@ -645,10 +678,27 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
               </div>
             </div>
 
-            {/* Waitlist Panel (only shown when full or someone is waiting) */}
-            {(bundle.matrix.is_full || !bundle.waitlist.is_empty) && (
-              <WaitlistPanel waitlist={bundle.waitlist} isFull={bundle.matrix.is_full} />
-            )}
+            {/* Waitlist Panel (always visible for quick priority inspection & testing) */}
+            <WaitlistPanel
+              waitlist={bundle.waitlist}
+              isFull={bundle.matrix.is_full}
+              busy={busy}
+              onFillHall={handleDemoFill}
+            />
+
+            {/* Step-by-Step Execution Panel */}
+            <OperationStepsPanel
+              traces={traces}
+              scanResult={scanResult}
+              lastActionLabel={lastActionLabel}
+              collapsible
+              expanded={showStepsPanel}
+              onToggleExpand={() => setShowStepsPanel((v) => !v)}
+              onOpenInspector={() => {
+                setInspectorTab("traces");
+                setViewMode("dsa");
+              }}
+            />
 
             {/* Bookings Table */}
             <BookingTable
@@ -718,6 +768,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
             <DSAInspectorTabs
               key={bundle.venue.id}
               traces={traces}
+              scanResult={scanResult}
               sll={bundle.sll}
               sortedSll={bundle.sorted_sll}
               dll={bundle.dll}

@@ -2,9 +2,11 @@
 
 import React, { useState } from "react";
 import { getPriorityBadgeClass, getPriorityLabel } from "@/lib/priority";
+import { OperationStepsPanel } from "@/components/OperationStepsPanel";
 import { UndoStackPanel } from "@/components/UndoStackPanel";
 import { WaitlistPanel } from "@/components/WaitlistPanel";
 import type {
+  AvailableSeatScanResult,
   BSTNodeVisual,
   BSTSearchResponse,
   BSTVisual,
@@ -37,6 +39,7 @@ export type InspectorTab =
 
 interface DSAInspectorTabsProps {
   traces: DSATrace[];
+  scanResult?: AvailableSeatScanResult | null;
   sll: SLLVisual;
   sortedSll: SortedSLLVisual;
   dll: DLLVisual;
@@ -91,6 +94,7 @@ function renderBstTree(node: BSTNodeVisual | null, label = "ROOT", depth = 0): R
 
 export function DSAInspectorTabs({
   traces,
+  scanResult,
   sll,
   sortedSll,
   dll,
@@ -203,57 +207,7 @@ export function DSAInspectorTabs({
 
       {/* TAB 1: BEFORE / POINTER CHANGES / AFTER */}
       {activeTab === "traces" && (
-        <div className="space-y-3">
-          {traces.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
-              Perform any booking, cancellation, waitlist join, or undo to see live Before / Pointer Changes / After diagrams.
-            </div>
-          ) : (
-            traces.map((t, idx) => (
-              <div
-                key={idx}
-                className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs"
-              >
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="font-semibold text-slate-900">
-                    {t.structure || "DSA Operation"}
-                  </span>
-                  <span className="rounded bg-indigo-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-800">
-                    {t.operation || "step"}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                  <div className="rounded border border-slate-200 bg-white p-2.5">
-                    <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      1. BEFORE
-                    </div>
-                    <div className="font-mono text-[11px] text-slate-700 break-all">
-                      {t.before || "N/A"}
-                    </div>
-                  </div>
-                  <div className="rounded border border-indigo-200 bg-indigo-50/60 p-2.5">
-                    <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-indigo-700">
-                      2. POINTER CHANGES
-                    </div>
-                    <ul className="list-disc space-y-1 pl-4 font-mono text-[11px] text-indigo-950">
-                      {(t.pointer_changes || []).map((step, i) => (
-                        <li key={i}>{step}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="rounded border border-emerald-200 bg-emerald-50/50 p-2.5">
-                    <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                      3. AFTER
-                    </div>
-                    <div className="font-mono text-[11px] text-emerald-950 break-all">
-                      {t.after || "N/A"}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+        <OperationStepsPanel traces={traces} scanResult={scanResult} />
       )}
 
       {/* TAB 2: SINGLY LINKED LIST + FINDA ASCENDING */}
@@ -873,6 +827,33 @@ export function DSAInspectorTabs({
       {/* TAB 8: SEARCH & SORT & MAX/LOC DRY RUN */}
       {activeTab === "dryrun" && (
         <div className="space-y-5 text-xs">
+          {/* Linear Scan: Find Next Free Seat */}
+          {scanResult && scanResult.steps.length > 0 && (
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-slate-900">
+                Linear Scan: Find Next Free Seat ({scanResult.comparisons} check(s))
+              </h3>
+              <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-[11px]">
+                {scanResult.steps.map((st, idx) => (
+                  <React.Fragment key={`${st.K}-${st.seat_code}`}>
+                    <span
+                      className={`rounded border px-2 py-1 ${
+                        st.match
+                          ? "border-emerald-300 bg-emerald-50 font-semibold text-emerald-800"
+                          : "border-slate-200 bg-white text-slate-600"
+                      }`}
+                    >
+                      #{st.K} {st.seat_code}: {st.match ? "open ✓" : "booked"}
+                    </span>
+                    {idx < scanResult.steps.length - 1 && (
+                      <span className="text-slate-400">→</span>
+                    )}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Search Trace */}
           <div>
             <h3 className="mb-2 text-sm font-semibold text-slate-900">

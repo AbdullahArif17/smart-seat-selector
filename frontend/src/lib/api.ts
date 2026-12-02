@@ -1,4 +1,5 @@
 import type {
+  AvailableSeatScanResult,
   BSTSearchResponse,
   CollisionStrategy,
   HashInspectResponse,
@@ -80,13 +81,7 @@ export const api = {
     apiFetch<VenueBundle>(`/api/venues/${venueId}`),
 
   findNextAvailableSeat: (venueId: number) =>
-    apiFetch<{
-      found: boolean;
-      LOC: number;
-      seat: { seat_code: string; row: number; col: number } | null;
-      comparisons: number;
-      steps: Array<Record<string, unknown>>;
-    }>(`/api/venues/${venueId}/available-seat`),
+    apiFetch<AvailableSeatScanResult>(`/api/venues/${venueId}/available-seat`),
 
   bookSeat: (payload: {
     venue_id: number;
