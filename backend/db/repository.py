@@ -45,6 +45,7 @@ class BaseRepository(Protocol):
     async def mark_waitlist_assigned(self, waitlist_id: int) -> None: ...
     async def restore_waitlist_waiting(self, waitlist_id: int) -> None: ...
     async def mark_waitlist_cancelled(self, waitlist_id: int) -> None: ...
+    async def sync_waitlist_positions(self, venue_id: int, ordered_waitlist_ids: list[int]) -> None: ...
     async def append_action_log(
         self,
         venue_id: int,
@@ -174,7 +175,7 @@ class PostgresRepository:
                 SELECT id, venue_id, customer_id, customer_name, priority, position, status, joined_at
                 FROM waitlist
                 WHERE venue_id = $1 AND status = 'waiting'
-                ORDER BY position ASC, id ASC
+                ORDER BY priority DESC, id ASC
                 """,
                 venue_id,
             )
@@ -414,6 +415,18 @@ class PostgresRepository:
                 waitlist_id,
             )
 
+    async def sync_waitlist_positions(
+        self, venue_id: int, ordered_waitlist_ids: list[int]
+    ) -> None:
+        if not ordered_waitlist_ids:
+            return
+        updates = [(idx, wid, venue_id) for idx, wid in enumerate(ordered_waitlist_ids, start=1)]
+        async with self.pool.acquire() as conn:
+            await conn.executemany(
+                "UPDATE waitlist SET position = $1 WHERE id = $2 AND venue_id = $3",
+                updates,
+            )
+
     async def append_action_log(
         self,
         venue_id: int,
@@ -562,7 +575,8 @@ class MemoryRepository:
         waitlist = [
             dict(w)
             for w in sorted(
-                self._waitlist.values(), key=lambda x: (x["position"], x["waitlist_id"])
+                self._waitlist.values(),
+                key=lambda x: (-int(x.get("priority", 1)), int(x["waitlist_id"])),
             )
             if w["venue_id"] == venue_id and w["status"] == "waiting"
         ]
@@ -648,6 +662,14 @@ class MemoryRepository:
     async def mark_waitlist_cancelled(self, waitlist_id: int) -> None:
         if waitlist_id in self._waitlist:
             self._waitlist[waitlist_id]["status"] = "cancelled"
+
+    async def sync_waitlist_positions(
+        self, venue_id: int, ordered_waitlist_ids: list[int]
+    ) -> None:
+        for idx, wid in enumerate(ordered_waitlist_ids, start=1):
+            entry = self._waitlist.get(wid)
+            if entry and entry["venue_id"] == venue_id:
+                entry["position"] = idx
 
     async def append_action_log(
         self,

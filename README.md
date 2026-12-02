@@ -31,7 +31,7 @@ smart-seat-selector/
 │   │   ├── doubly_linked_list.py    # Two-way DLL [PREV | DATA | NEXT] + cursor
 │   │   ├── circular_linked_list.py  # Circular list (TAIL->NEXT == HEAD) + Josephus
 │   │   ├── stack.py                 # LIFO Undo Stack (TOS, MAXSTK)
-│   │   ├── queue.py                 # FIFO Waiting Queue (FRONT/REAR, COUNT, MAXSIZE)
+│   │   ├── queue.py                 # Waiting Queue (Priority DESC, FIFO ties, FRONT/REAR)
 │   │   ├── bst.py                   # BST (duplicate check, 4 traversals, 3-case delete)
 │   │   ├── heap.py                  # Priority Max-Heap (1-based A[1..N], BuildHeap)
 │   │   ├── hashing.py               # Base-37 hash table + 4 collision modes
@@ -130,7 +130,7 @@ Following the course separation of ADT behavior from implementation (`backend/ds
 - **Doubly Linked List (`doubly_linked_list.py`):** `[PREV | DATA | NEXT]` nodes with forward/backward traversal, 1-based position lookup (Lab 6), and an interactive `CUR` cursor.
 - **Circular Linked List (`circular_linked_list.py`):** Keeps `TAIL->NEXT == HEAD`, supports ring rotation across rows, and includes Lecture 3's Josephus simulation (`N=10, M=3` -> elimination `[4, 8, 2, 7, 3, 10, 9, 1, 6]`, survivor `5`).
 - **LIFO Stack (`stack.py`):** Linked stack tracking `TOS` and `MAXSTK` with push/pop/peek, overflow/underflow checks, and multi-step undo (including rolling back waitlist auto-assignments).
-- **FIFO Queue (`queue.py`):** `FRONT` and `REAR` pointers (`COUNT`/`MAXSIZE`) with overflow/underflow guards. Canceling a seat automatically assigns it to the `FRONT` waiting customer.
+- **Waiting Queue (`queue.py`):** Priority-ordered queue (`FRONT`/`REAR`, `COUNT`/`MAXSIZE`) with FIFO ties and overflow/underflow guards. Higher priority moves closer to `FRONT`, and canceling a seat automatically assigns it to `FRONT`.
 - **Binary Search Tree (`bst.py`):** Keyed by `customer_id` with `O(h)` duplicate checks and lookup traces, Preorder/Inorder/Postorder/Level-Order traversals, and Leaf / 1-Child / 2-Child (Inorder Successor) deletion.
 - **Priority Max-Heap (`heap.py`):** 1-based array `A[1..N]` ordering bookings by priority (`P3` VIP, `P2` Senior/Priority, `P1` Standard) with `percolateUp`, `delete_max`, and `BuildHeap`.
 - **Searching and Sorting (`searching.py`, `sorting.py`):** Linear search (`LOC`), Binary search (`START/END/MID`), and all 5 Lecture 9 sorts with pass traces: Selection Sort, Insertion Sort, Bubble Sort (early exit), Merge Sort, and Quick Sort (`Partition` with `Pivot=A[end]`).

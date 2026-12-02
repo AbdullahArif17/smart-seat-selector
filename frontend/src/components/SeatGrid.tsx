@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { getPriorityLabel } from "@/lib/priority";
 import type { BusiestRowInfo, MatrixSnapshot, SeatCell, VenueType } from "@/types";
 
 interface SeatGridProps {
@@ -141,7 +142,7 @@ export function SeatGrid({
                         onClick={() => onSelectSeat(cell)}
                         title={
                           isBooked
-                            ? `${cell.seat_code} (M[${cell.row}][${cell.col}]) - Booked by ${cell.customer_name} (${cell.customer_id})`
+                            ? `${cell.seat_code} (M[${cell.row}][${cell.col}]) - Booked by ${cell.customer_name} (${cell.customer_id}, ${getPriorityLabel(cell.priority)})`
                             : `${cell.seat_code} (M[${cell.row}][${cell.col}]) - Available`
                         }
                         className={`flex h-9 flex-col items-center justify-center rounded-md border font-mono text-[11px] font-semibold transition cursor-pointer ${styleClasses}`}

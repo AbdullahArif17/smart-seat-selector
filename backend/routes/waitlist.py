@@ -1,4 +1,4 @@
-"""Waiting queue (FIFO) routes."""
+"""Waiting queue (Priority + FIFO tie-breaker) routes."""
 
 from fastapi import APIRouter, Depends, Query
 
@@ -6,7 +6,7 @@ from models.schemas import WaitlistJoinRequest
 from routes.deps import get_engine
 from services.venue_engine import VenueDSAEngine
 
-router = APIRouter(prefix="/api/waitlist", tags=["Waitlist Queue (FIFO)"])
+router = APIRouter(prefix="/api/waitlist", tags=["Waitlist Queue (Priority)"])
 
 
 @router.get("")

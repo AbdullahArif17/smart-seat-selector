@@ -263,11 +263,20 @@ export interface HeapNodeVisual {
   customer_name?: string;
 }
 
+export interface HeapPriorityOrderItem {
+  rank: number;
+  priority: number;
+  seat_code?: string;
+  customer_id?: string;
+  customer_name?: string;
+}
+
 export interface HeapVisual {
   type: string;
   size: number;
   root: HeapNodeVisual | null;
   nodes: HeapNodeVisual[];
+  priority_order?: HeapPriorityOrderItem[];
 }
 
 export interface HashSlotChainEntry {

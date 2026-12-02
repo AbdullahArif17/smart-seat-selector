@@ -188,6 +188,14 @@ class VenueDSAEngine:
         self._states[venue_id] = state
         return state
 
+    async def _sync_waitlist_positions(self, venue_id: int, state: VenueDSAState) -> None:
+        ordered_ids = [
+            int(item["waitlist_id"])
+            for item in state.waitlist_queue.display()
+            if item.get("waitlist_id") is not None
+        ]
+        await self.repo.sync_waitlist_positions(venue_id, ordered_ids)
+
     @staticmethod
     def _refresh_cll_counts(cll: CircularLinkedList, matrix: SeatMatrix) -> None:
         if cll.head is None:
@@ -539,7 +547,7 @@ class VenueDSAEngine:
 
             auto_assigned: dict[str, Any] | None = None
 
-            # 2. Check FIFO Waiting Queue for automatic assignment
+            # 2. Check Priority Waiting Queue for automatic assignment
             if not state.waitlist_queue.is_empty():
                 deq_res = state.waitlist_queue.dequeue()
                 traces.append(deq_res)
@@ -547,6 +555,7 @@ class VenueDSAEngine:
                 waitlist_id = wait_customer["waitlist_id"]
 
                 await self.repo.mark_waitlist_assigned(waitlist_id)
+                await self._sync_waitlist_positions(venue_id, state)
                 assigned_booking = await self.repo.insert_booking(
                     venue_id=venue_id,
                     customer_id=wait_customer["customer_id"],
@@ -597,7 +606,8 @@ class VenueDSAEngine:
                 traces.append(stack_trace)
                 msg = (
                     f"Cancelled {seat_code} ({booking['customer_name']}). "
-                    f"FIFO Waitlist auto-assigned {seat_code} to {wait_customer['customer_name']} ({wait_customer['customer_id']})!"
+                    f"Waitlist auto-assigned {seat_code} to {wait_customer['customer_name']} "
+                    f"({wait_customer['customer_id']}, P{wait_customer.get('priority', 1)})!"
                 )
             else:
                 payload = {"cancelled_booking": cancelled_db}
@@ -677,7 +687,7 @@ class VenueDSAEngine:
                     detail=f"Queue Overflow! Waiting queue reached MAX_SIZE ({state.waitlist_queue.max_size}).",
                 )
 
-            next_pos = state.waitlist_queue.size + 1
+            next_pos = state.waitlist_queue.preview_insert_position(priority)
             entry = await self.repo.insert_waitlist(
                 venue_id=venue_id,
                 customer_id=customer_id,
@@ -686,6 +696,8 @@ class VenueDSAEngine:
                 position=next_pos,
             )
             enq_trace = state.waitlist_queue.enqueue(entry)
+            entry["position"] = enq_trace["position"]
+            await self._sync_waitlist_positions(venue_id, state)
             payload = {"waitlist_entry": entry}
             action_id = await self.repo.append_action_log(
                 venue_id=venue_id,
@@ -716,7 +728,10 @@ class VenueDSAEngine:
             state.last_traces = traces
 
             return {
-                "message": f"{customer_name} ({customer_id}) joined the FIFO Waiting Queue at position #{enq_trace['position']}.",
+                "message": (
+                    f"{customer_name} ({customer_id}, P{priority}) joined the waiting queue "
+                    f"at position #{enq_trace['position']}."
+                ),
                 "waitlist_entry": entry,
                 "traces": traces,
                 "bundle": self._serialize_bundle(state),
@@ -752,6 +767,7 @@ class VenueDSAEngine:
                 wid = int(action["waitlist_id"])
                 await self.repo.mark_waitlist_cancelled(wid)
                 state.waitlist_queue.remove_by_customer(action["customer_id"])
+                await self._sync_waitlist_positions(venue_id, state)
                 msg = f"Undid waitlist entry for {action['customer_name']} ({action['customer_id']})."
 
             elif action_type == "cancel":
@@ -793,9 +809,10 @@ class VenueDSAEngine:
                     state.priority_heap.build_heap(self._active_bookings(state))
                     traces.extend([m_clear["trace"], s_del, d_del])
 
-                # 2. Restore waiting customer to FRONT of queue
+                # 2. Restore waiting customer into queue (priority DESC, original arrival tie-breaker)
                 await self.repo.restore_waitlist_waiting(wid)
                 state.waitlist_queue.enqueue_front(wait_entry)
+                await self._sync_waitlist_positions(venue_id, state)
 
                 # 3. Restore original customer's booking
                 restored = await self.repo.reactivate_booking(orig_bid)

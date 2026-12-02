@@ -251,6 +251,21 @@ def test_waiting_queue_fifo_and_checks():
     assert q.is_empty() is True
 
 
+def test_waiting_queue_priority_preemption_and_fifo_ties():
+    q = WaitingQueue(max_size=10)
+    assert q.enqueue({"customer_id": "STD-1", "customer_name": "Ali", "priority": 1})["position"] == 1
+    assert q.enqueue({"customer_id": "SEN-1", "customer_name": "Sara", "priority": 2})["position"] == 1
+    assert q.enqueue({"customer_id": "VIP-1", "customer_name": "Dean", "priority": 3})["position"] == 1
+    # Equal priority stays behind earlier arrivals of the same priority (FIFO tie-breaker)
+    assert q.enqueue({"customer_id": "VIP-2", "customer_name": "Chair", "priority": 3})["position"] == 2
+    assert q.enqueue({"customer_id": "STD-2", "customer_name": "Bilal", "priority": 1})["position"] == 5
+
+    order = [item["customer_id"] for item in q.to_visual()["items"]]
+    assert order == ["VIP-1", "VIP-2", "SEN-1", "STD-1", "STD-2"]
+    assert [q.dequeue()["customer"]["customer_id"] for _ in range(5)] == order
+    assert q.is_empty() is True
+
+
 def test_searching_and_sorting_with_dry_runs():
     records = [
         _sample_record(1, "C3", "Zain", 0, 9),   # A10
@@ -338,6 +353,8 @@ def test_priority_max_heap_operations():
     assert vis["size"] == 3
     assert vis["root"]["index"] == 1
     assert vis["root"]["customer_id"] == "U3"
+    assert [entry["customer_id"] for entry in vis["priority_order"]] == ["U3", "U2", "U1"]
+    assert heap.size == 3  # priority_order inspection must not mutate heap state
 
     # Extract in priority order (3 -> 2 -> 1)
     assert heap.delete_max()["customer_id"] == "U3"

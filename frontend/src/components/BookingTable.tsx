@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { getPriorityBadgeClass, getPriorityLabel, sortRecordsByPriority } from "@/lib/priority";
 import type { BookingRecord, SearchResponse, SortAlgorithm, SortResponse } from "@/types";
 
 interface BookingTableProps {
@@ -68,7 +69,7 @@ export function BookingTable({
       ? activeSearchResult.matches || (activeSearchResult.record ? [activeSearchResult.record] : [])
       : tableViewMode === "sort" && activeSortResult
       ? activeSortResult.sorted
-      : bookings;
+      : sortRecordsByPriority(bookings);
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -78,7 +79,7 @@ export function BookingTable({
             Booking Records · Search &amp; Sort
           </h2>
           <p className="text-xs text-slate-500">
-            Search active bookings or run Lecture 9 sorting algorithms step by step.
+            Ordered by priority (P3 VIP first), or run Search &amp; Lecture 9 sorting step by step.
           </p>
         </div>
         {tableViewMode !== "all" && (
@@ -260,8 +261,12 @@ export function BookingTable({
                   <td className="px-3 py-2 font-mono text-slate-800">{b.customer_id}</td>
                   <td className="px-3 py-2 font-medium text-slate-900">{b.customer_name}</td>
                   <td className="px-3 py-2 font-mono">
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-700">
-                      P{b.priority}
+                    <span
+                      className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${getPriorityBadgeClass(
+                        b.priority
+                      )}`}
+                    >
+                      {getPriorityLabel(b.priority)}
                     </span>
                   </td>
                   <td className="px-3 py-2">

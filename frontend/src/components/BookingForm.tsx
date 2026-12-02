@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { getPriorityBadgeClass, getPriorityLabel } from "@/lib/priority";
 import type { SeatCell } from "@/types";
 
 interface BookingFormProps {
@@ -84,10 +85,10 @@ export function BookingForm({
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-base font-semibold text-slate-900">
-          {isFull ? "Join FIFO Waiting Queue" : "Book a Seat"}
+          {isFull ? "Join Priority Waiting Queue" : "Book a Seat"}
         </h2>
         <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
-          {isFull ? "Queue: enqueue()" : "Matrix + SLL + DLL + Stack"}
+          {isFull ? "Priority Queue: enqueue()" : "Matrix + SLL + DLL + Stack + Heap"}
         </span>
       </div>
 
@@ -105,9 +106,15 @@ export function BookingForm({
                   ({selectedSeat.customer_id})
                 </span>
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-slate-500">
-                Booking #{selectedSeat.booking_id} · M[{selectedSeat.row}][{selectedSeat.col}] · Priority{" "}
-                {selectedSeat.priority}
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-slate-500">
+                <span>Booking #{selectedSeat.booking_id} · M[{selectedSeat.row}][{selectedSeat.col}]</span>
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${getPriorityBadgeClass(
+                    selectedSeat.priority
+                  )}`}
+                >
+                  {getPriorityLabel(selectedSeat.priority)}
+                </span>
               </div>
             </div>
             {selectedSeat.booking_id && (

@@ -127,6 +127,28 @@ class PriorityMaxHeap:
         self._heap = [None]
         self._seq = 0
 
+    def _ordered_priority_list(self) -> list[dict[str, Any]]:
+        """Non-destructively extract items in descending priority order via delete_max()."""
+        snapshot_heap = PriorityMaxHeap()
+        snapshot_heap._heap = [dict(item) if item is not None else None for item in self._heap]
+        snapshot_heap._seq = self._seq
+
+        ranked: list[dict[str, Any]] = []
+        while snapshot_heap.size > 0:
+            top = snapshot_heap.delete_max()
+            if top is None:
+                break
+            ranked.append(
+                {
+                    "rank": len(ranked) + 1,
+                    "priority": int(top.get("priority", 1)),
+                    "seat_code": top.get("seat_code"),
+                    "customer_id": top.get("customer_id"),
+                    "customer_name": top.get("customer_name"),
+                }
+            )
+        return ranked
+
     def to_visual(self) -> dict[str, Any]:
         nodes = []
         for idx in range(1, len(self._heap)):
@@ -150,4 +172,5 @@ class PriorityMaxHeap:
             "size": self.size,
             "root": nodes[0] if nodes else None,
             "nodes": nodes,
+            "priority_order": self._ordered_priority_list(),
         }

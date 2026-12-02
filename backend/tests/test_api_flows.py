@@ -287,3 +287,83 @@ def test_neon_database_url_normalization(monkeypatch):
     fallback = get_database_url()
     assert fallback == "postgresql://u:p@ep-demo.aws.neon.tech/neondb?sslmode=require"
 
+
+@pytest.mark.asyncio
+async def test_waitlist_priority_preempts_lower_priority_and_persists_across_reload():
+    repo = MemoryRepository()
+    engine = VenueDSAEngine(repo)
+    await engine.initialize_all()
+
+    venue = await engine.create_venue("Priority Lab", "custom", 1, 2, "1x2 waitlist priority test")
+    vid = venue["id"]
+
+    b1 = await engine.book_seat(
+        venue_id=vid,
+        customer_id="B-1",
+        customer_name="Holder One",
+        row=0,
+        col=0,
+        seat_code=None,
+        priority=1,
+    )
+    b2 = await engine.book_seat(
+        venue_id=vid,
+        customer_id="B-2",
+        customer_name="Holder Two",
+        row=0,
+        col=1,
+        seat_code=None,
+        priority=1,
+    )
+
+    # Standard joins first, then higher-priority customers join afterward
+    j_low = await engine.join_waitlist(venue_id=vid, customer_id="W-LOW", customer_name="Standard", priority=1)
+    assert j_low["waitlist_entry"]["position"] == 1
+
+    j_vip1 = await engine.join_waitlist(venue_id=vid, customer_id="W-VIP1", customer_name="VIP One", priority=3)
+    assert j_vip1["waitlist_entry"]["position"] == 1
+
+    j_vip2 = await engine.join_waitlist(venue_id=vid, customer_id="W-VIP2", customer_name="VIP Two", priority=3)
+    assert j_vip2["waitlist_entry"]["position"] == 2
+
+    j_mid = await engine.join_waitlist(venue_id=vid, customer_id="W-MID", customer_name="Senior", priority=2)
+    assert j_mid["waitlist_entry"]["position"] == 3
+
+    bundle = await engine.get_venue_bundle(vid)
+    assert [w["customer_id"] for w in bundle["waitlist"]["items"]] == [
+        "W-VIP1",
+        "W-VIP2",
+        "W-MID",
+        "W-LOW",
+    ]
+
+    # Cancel A1 -> highest-priority FRONT customer (W-VIP1) receives the seat
+    c1 = await engine.cancel_booking(b1["booking"]["booking_id"])
+    assert c1["auto_assigned_booking"]["customer_id"] == "W-VIP1"
+    assert [w["customer_id"] for w in c1["bundle"]["waitlist"]["items"]] == [
+        "W-VIP2",
+        "W-MID",
+        "W-LOW",
+    ]
+
+    # Reload in a fresh engine instance -> persisted priority ordering stays identical
+    reloaded = VenueDSAEngine(repo)
+    await reloaded.initialize_all()
+    reloaded_bundle = await reloaded.get_venue_bundle(vid)
+    assert [w["customer_id"] for w in reloaded_bundle["waitlist"]["items"]] == [
+        "W-VIP2",
+        "W-MID",
+        "W-LOW",
+    ]
+
+    # Cancel A2 -> W-VIP2 assigned, then Undo restores W-VIP2 back to FRONT
+    c2 = await reloaded.cancel_booking(b2["booking"]["booking_id"])
+    assert c2["auto_assigned_booking"]["customer_id"] == "W-VIP2"
+    undone = await reloaded.undo_last_action(vid)
+    assert [w["customer_id"] for w in undone["bundle"]["waitlist"]["items"]] == [
+        "W-VIP2",
+        "W-MID",
+        "W-LOW",
+    ]
+
+

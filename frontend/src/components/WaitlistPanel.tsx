@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { getPriorityBadgeClass, getPriorityLabel } from "@/lib/priority";
 import type { WaitlistVisual } from "@/types";
 
 interface WaitlistPanelProps {
@@ -14,10 +15,10 @@ export function WaitlistPanel({ waitlist, isFull }: WaitlistPanelProps) {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            FIFO Waiting Queue
+            Priority Waiting Queue
           </h2>
           <p className="text-xs text-slate-500">
-            Auto-assigns <span className="font-mono font-medium">FRONT</span> customer upon any cancellation.
+            Higher priority moves closer to <span className="font-mono font-medium">FRONT</span> (ties stay FIFO) and gets the next freed seat.
           </p>
         </div>
         <div className="flex items-center gap-2 font-mono text-[11px]">
@@ -33,8 +34,8 @@ export function WaitlistPanel({ waitlist, isFull }: WaitlistPanelProps) {
       {waitlist.is_empty ? (
         <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-xs text-slate-500">
           {isFull
-            ? "Queue is empty (FRONT = NULL, REAR = NULL). Use the form above to add waiting customers."
-            : "Waiting Queue is empty because seats are still open. Fill the hall or click 'Fill Hall (Test Waitlist)' to test FIFO auto-assignment."}
+            ? "Queue is empty (FRONT = NULL, REAR = NULL). Use the form above to add waiting customers by priority."
+            : "Waiting Queue is empty because seats are still open. Fill the hall or click 'Fill Hall (Test Waitlist)' to test priority queue assignment."}
         </div>
       ) : (
         <div className="overflow-x-auto pb-1">
@@ -42,17 +43,23 @@ export function WaitlistPanel({ waitlist, isFull }: WaitlistPanelProps) {
             {waitlist.items.map((item, idx) => (
               <React.Fragment key={item.waitlist_id}>
                 <div
-                  className={`min-w-[165px] rounded-lg border p-3 text-xs ${
+                  className={`min-w-[180px] rounded-lg border p-3 text-xs ${
                     item.is_front
                       ? "border-amber-400 bg-amber-50"
                       : "border-slate-200 bg-slate-50"
                   }`}
                 >
-                  <div className="mb-1 flex items-center justify-between font-mono text-[10px]">
+                  <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[10px]">
                     <span className="font-bold text-amber-800">
                       {item.is_front ? "FRONT" : item.is_rear ? "REAR" : `#${item.position}`}
                     </span>
-                    <span className="text-slate-400">{item.address}</span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${getPriorityBadgeClass(
+                        item.priority
+                      )}`}
+                    >
+                      {getPriorityLabel(item.priority)}
+                    </span>
                   </div>
                   <div className="font-semibold text-slate-900 truncate">
                     {item.customer_name}
@@ -60,8 +67,9 @@ export function WaitlistPanel({ waitlist, isFull }: WaitlistPanelProps) {
                   <div className="font-mono text-[11px] text-slate-600">
                     {item.customer_id}
                   </div>
-                  <div className="mt-1 font-mono text-[10px] text-slate-400">
-                    Pos {item.position} · NEXT→{item.next_address}
+                  <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-slate-400">
+                    <span>Pos {item.position} · NEXT→{item.next_address}</span>
+                    <span>{item.address}</span>
                   </div>
                 </div>
                 {idx < waitlist.items.length - 1 && (

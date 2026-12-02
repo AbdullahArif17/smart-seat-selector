@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { getPriorityBadgeClass, getPriorityLabel } from "@/lib/priority";
 import type {
   BSTNodeVisual,
   BSTSearchResponse,
@@ -689,43 +690,95 @@ export function DSAInspectorTabs({
               Heap array A[1..0] is empty. Book seats with Priority 1–3 to inspect PercolateUp / BuildHeap.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-slate-200">
-              <table className="w-full border-collapse text-left font-mono text-[11px]">
-                <thead className="bg-slate-100 text-slate-700">
-                  <tr>
-                    <th className="px-3 py-2">A[i]</th>
-                    <th className="px-3 py-2">Priority</th>
-                    <th className="px-3 py-2">Seat</th>
-                    <th className="px-3 py-2">Customer</th>
-                    <th className="px-3 py-2">Parent (i/2)</th>
-                    <th className="px-3 py-2">Left (2i)</th>
-                    <th className="px-3 py-2">Right (2i+1)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {priorityHeap.nodes.map((node) => (
-                    <tr key={node.index} className={node.index === 1 ? "bg-indigo-50/70 font-semibold" : ""}>
-                      <td className="px-3 py-1.5 text-indigo-700">
-                        A[{node.index}]{node.index === 1 ? " (ROOT)" : ""}
-                      </td>
-                      <td className="px-3 py-1.5">P{node.priority}</td>
-                      <td className="px-3 py-1.5">{node.seat_code}</td>
-                      <td className="px-3 py-1.5 text-slate-700">
-                        {node.customer_name} ({node.customer_id})
-                      </td>
-                      <td className="px-3 py-1.5 text-slate-500">
-                        {node.parent_index ? `A[${node.parent_index}]` : "—"}
-                      </td>
-                      <td className="px-3 py-1.5 text-slate-500">
-                        {node.left_index ? `A[${node.left_index}]` : "NULL"}
-                      </td>
-                      <td className="px-3 py-1.5 text-slate-500">
-                        {node.right_index ? `A[${node.right_index}]` : "NULL"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="space-y-4">
+              {priorityHeap.priority_order && priorityHeap.priority_order.length > 0 && (
+                <div className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-3">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-semibold text-slate-900">
+                      Priority Extraction Order (<span className="font-mono text-indigo-700">deleteMax</span> sequence)
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      Highest priority served first (P3 VIP → P2 Priority → P1 Standard)
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {priorityHeap.priority_order.map((entry) => (
+                      <div
+                        key={`${entry.rank}-${entry.customer_id}`}
+                        className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 truncate">
+                            #{entry.rank} · {entry.customer_name}
+                          </div>
+                          <div className="font-mono text-[10px] text-slate-500">
+                            {entry.seat_code} · {entry.customer_id}
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${getPriorityBadgeClass(
+                            entry.priority
+                          )}`}
+                        >
+                          {getPriorityLabel(entry.priority)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <div className="mb-1.5 text-[11px] font-medium text-slate-600">
+                  1-Based Complete Binary Heap Array A[1..{priorityHeap.size}] (parent priority ≥ child priority)
+                </div>
+                <div className="overflow-x-auto rounded-lg border border-slate-200">
+                  <table className="w-full border-collapse text-left font-mono text-[11px]">
+                    <thead className="bg-slate-100 text-slate-700">
+                      <tr>
+                        <th className="px-3 py-2">A[i]</th>
+                        <th className="px-3 py-2">Priority</th>
+                        <th className="px-3 py-2">Seat</th>
+                        <th className="px-3 py-2">Customer</th>
+                        <th className="px-3 py-2">Parent (i/2)</th>
+                        <th className="px-3 py-2">Left (2i)</th>
+                        <th className="px-3 py-2">Right (2i+1)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {priorityHeap.nodes.map((node) => (
+                        <tr key={node.index} className={node.index === 1 ? "bg-indigo-50/70 font-semibold" : ""}>
+                          <td className="px-3 py-1.5 text-indigo-700">
+                            A[{node.index}]{node.index === 1 ? " (ROOT)" : ""}
+                          </td>
+                          <td className="px-3 py-1.5">
+                            <span
+                              className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${getPriorityBadgeClass(
+                                node.priority
+                              )}`}
+                            >
+                              {getPriorityLabel(node.priority)}
+                            </span>
+                          </td>
+                          <td className="px-3 py-1.5">{node.seat_code}</td>
+                          <td className="px-3 py-1.5 text-slate-700">
+                            {node.customer_name} ({node.customer_id})
+                          </td>
+                          <td className="px-3 py-1.5 text-slate-500">
+                            {node.parent_index ? `A[${node.parent_index}]` : "—"}
+                          </td>
+                          <td className="px-3 py-1.5 text-slate-500">
+                            {node.left_index ? `A[${node.left_index}]` : "NULL"}
+                          </td>
+                          <td className="px-3 py-1.5 text-slate-500">
+                            {node.right_index ? `A[${node.right_index}]` : "NULL"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           )}
         </div>
