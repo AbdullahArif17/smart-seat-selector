@@ -737,17 +737,6 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
               onTabChange={setInspectorTab}
               onMoveDllCursor={handleMoveDllCursor}
               onRotateCircular={handleRotateCircular}
-              onRunJosephus={async (n, m) => {
-                try {
-                  return await api.runJosephus(n, m);
-                } catch (e) {
-                  setBanner({
-                    type: "error",
-                    text: e instanceof Error ? e.message : "Josephus simulation failed.",
-                  });
-                  return null;
-                }
-              }}
               onSearchBst={async (key) => {
                 try {
                   return await api.searchBst(activeVenueId, key);

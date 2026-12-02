@@ -2,9 +2,8 @@
 
 from fastapi import APIRouter, Depends, Query
 
-from dsa.circular_linked_list import CircularLinkedList
 from dsa.hashing import CollisionStrategy
-from models.schemas import CircularRotateRequest, DLLCursorMoveRequest, JosephusRequest
+from models.schemas import CircularRotateRequest, DLLCursorMoveRequest
 from routes.deps import get_engine
 from services.venue_engine import VenueDSAEngine
 
@@ -59,11 +58,6 @@ async def inspect_circular(
 @router.post("/circular/rotate")
 async def rotate_circular(body: CircularRotateRequest, engine: VenueDSAEngine = Depends(get_engine)):
     return await engine.rotate_circular(body.venue_id, body.action)
-
-
-@router.post("/josephus")
-async def run_josephus_demo(body: JosephusRequest):
-    return CircularLinkedList.josephus_simulation(n=body.n, m=body.m)
 
 
 @router.get("/stack")

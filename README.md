@@ -29,7 +29,7 @@ smart-seat-selector/
 │   │   ├── seat_matrix.py           # 2-D array M[row][col], linear scan, MAX/LOC/K
 │   │   ├── singly_linked_list.py    # SLL (HEAD, PRE/CUR) + FINDA vs SRCHSL
 │   │   ├── doubly_linked_list.py    # Two-way DLL [PREV | DATA | NEXT] + cursor
-│   │   ├── circular_linked_list.py  # Circular list (TAIL->NEXT == HEAD) + Josephus
+│   │   ├── circular_linked_list.py  # Circular list (TAIL->NEXT == HEAD) & row rotation
 │   │   ├── stack.py                 # LIFO Undo Stack (TOS, MAXSTK)
 │   │   ├── queue.py                 # Waiting Queue (Priority DESC, FIFO ties, FRONT/REAR)
 │   │   ├── bst.py                   # BST (duplicate check, 4 traversals, 3-case delete)
@@ -128,7 +128,7 @@ Following the course separation of ADT behavior from implementation (`backend/ds
 - **2-D Array (`seat_matrix.py`):** `M[row][col]` seat grid, duplicate seat and duplicate active customer checks, linear scan for next open seat (`LOC`), and Lecture 2's `MAX / LOC / K` scan to find the busiest row.
 - **Singly Linked List (`singly_linked_list.py`):** Explicit `DATA`, `NEXT`, `HEAD`, `NULL` pointers, `insert_at_head`, and two-pointer `PRE`/`CUR` deletion. Keeps Lecture 2's ascending `FINDA` insertion strictly separate from descending `SRCHSL` search.
 - **Doubly Linked List (`doubly_linked_list.py`):** `[PREV | DATA | NEXT]` nodes with forward/backward traversal, 1-based position lookup (Lab 6), and an interactive `CUR` cursor.
-- **Circular Linked List (`circular_linked_list.py`):** Keeps `TAIL->NEXT == HEAD`, supports ring rotation across rows, and includes Lecture 3's Josephus simulation (`N=10, M=3` -> elimination `[4, 8, 2, 7, 3, 10, 9, 1, 6]`, survivor `5`).
+- **Circular Linked List (`circular_linked_list.py`):** Keeps `TAIL->NEXT == HEAD` and supports ring rotation across venue rows.
 - **LIFO Stack (`stack.py`):** Linked stack tracking `TOS` and `MAXSTK` with push/pop/peek, overflow/underflow checks, and multi-step undo (including rolling back waitlist auto-assignments).
 - **Waiting Queue (`queue.py`):** Priority-ordered queue (`FRONT`/`REAR`, `COUNT`/`MAXSIZE`) with FIFO ties and overflow/underflow guards. Higher priority moves closer to `FRONT`, and canceling a seat automatically assigns it to `FRONT`.
 - **Binary Search Tree (`bst.py`):** Keyed by `customer_id` with `O(h)` duplicate checks and lookup traces, Preorder/Inorder/Postorder/Level-Order traversals, and Leaf / 1-Child / 2-Child (Inorder Successor) deletion.

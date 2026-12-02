@@ -93,7 +93,7 @@ Switch to **DSA Inspector** at the top to see the live state of every structure 
 - `Stack & Queue` shows the full LIFO Undo Stack (`TOS`, `MAXSTK`, linked addresses) beside the Priority Waiting Queue (`FRONT`, `REAR`, `COUNT`, `MAXSIZE`).
 - `Singly & Sorted LL` shows the chronological `HEAD -> ... -> NULL` history next to the `FINDA` ascending list (`A1 -> A4 -> A5...`). `FINDA` (ascending insertion) is kept separate from `SRCHSL` (descending search).
 - `Doubly LL` shows `[PREV | DATA | NEXT]` nodes. Use `⏮ HEAD`, `← CUR→PREV`, `CUR→NEXT →`, and `TAIL ⏭` to step the cursor.
-- `Circular & Josephus` displays the venue row ring (`TAIL->NEXT == HEAD`), lets you step `PTR = PTR->NEXT` around the circle with `Rotate Next (PTR = PTR→NEXT)`, and includes the Josephus simulator (default `N=10, M=3`, survivor `#5`).
+- `Circular LL` displays the venue row ring (`TAIL->NEXT == HEAD`) and lets you step `PTR = PTR->NEXT` around the circle with `Rotate Next (PTR = PTR→NEXT)`.
 - `BST` displays the `customer_id` Binary Search Tree (`L < Node < R`), prints Preorder, Inorder, Postorder, and Level-Order (BFS queue) outputs, and lets you trace an `O(h)` lookup via `Trace BST Search`.
 - `Max-Heap (Priority)` shows the `Priority Extraction Order (deleteMax)` list ranked `P3 -> P2 -> P1`, along with the 1-based binary heap array `A[1..N]` (`Parent (i/2)`, `Left (2i)`, `Right (2i+1)`).
 - `Hash Table` lets you switch between `Separate Chaining`, `Linear Probing + Tombstones`, `Quadratic Probing`, and `Double Hashing`, check load factor and collision count, and run `Hash Lookup` to see Base-37 string encoding and the probe path for any Customer ID.
@@ -118,7 +118,7 @@ If you are presenting this in class or lab:
 | 2-D array, linear scan, `MAX/LOC/K` | [`backend/dsa/seat_matrix.py`](./backend/dsa/seat_matrix.py) | `SeatMatrix`, `find_first_available_seat`, `find_busiest_row` |
 | Singly linked list, `FINDA`, `SRCHSL` | [`backend/dsa/singly_linked_list.py`](./backend/dsa/singly_linked_list.py) | `SinglyLinkedList`, `SortedBookingSLL` |
 | Doubly linked list | [`backend/dsa/doubly_linked_list.py`](./backend/dsa/doubly_linked_list.py) | `DoublyLinkedList`, `move_cursor` |
-| Circular linked list & Josephus | [`backend/dsa/circular_linked_list.py`](./backend/dsa/circular_linked_list.py) | `CircularLinkedList`, `rotate`, `josephus_simulation` |
+| Circular linked list | [`backend/dsa/circular_linked_list.py`](./backend/dsa/circular_linked_list.py) | `CircularLinkedList`, `rotate`, `search_circular` |
 | LIFO stack | [`backend/dsa/stack.py`](./backend/dsa/stack.py) | `UndoStack` (`TOS`, `MAXSTK`, `push`, `pop`, `peek`) |
 | Priority & FIFO queue | [`backend/dsa/queue.py`](./backend/dsa/queue.py) | `WaitingQueue` (`FRONT`, `REAR`, `COUNT`, `MAXSIZE`) |
 | Binary search tree | [`backend/dsa/bst.py`](./backend/dsa/bst.py) | `BookingBST` (insert, search, 3-case delete, 4 traversals) |
@@ -142,7 +142,7 @@ If you are presenting this in class or lab:
 | `GET /api/search` | Search active bookings (`linear`, `binary`, `sll_unsorted`, `srchsl_descending`) |
 | `GET /api/sort` | Sort active bookings (`selection`, `insertion`, `bubble`, `merge`, `quick`) |
 | `GET /api/dsa/linked-list`, `/sorted-list`, `/dll`, `/circular`, `/stack`, `/queue`, `/bst`, `/heap` | Inspect individual ADT states |
-| `POST /api/dsa/dll/cursor`, `/circular/rotate`, `/josephus` | Interactive DLL cursor, CLL rotation, and Josephus runner |
+| `POST /api/dsa/dll/cursor`, `/circular/rotate` | Interactive DLL cursor and CLL rotation |
 | `GET /api/dsa/bst/search?venue_id=&key=` | Trace BST lookup steps |
 | `GET /api/dsa/hash?venue_id=&strategy=&key=` | Inspect hash slots and probe trace |
 

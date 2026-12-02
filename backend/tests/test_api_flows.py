@@ -176,7 +176,7 @@ def test_full_booking_waitlist_cancel_undo_and_restart_reload(client: TestClient
     assert hash_view.json()["hash_table"]["count"] == 4
     assert hash_view.json()["lookup"]["found"] is True
 
-    # 6. DLL Cursor & Circular Rotation & Josephus
+    # 6. DLL Cursor & Circular Rotation
     dll_move = client.post("/api/dsa/dll/cursor", json={"venue_id": vid, "direction": "head"})
     assert dll_move.status_code == 200
     assert dll_move.json()["moved"] is True
@@ -185,10 +185,6 @@ def test_full_booking_waitlist_cancel_undo_and_restart_reload(client: TestClient
     assert rot1.status_code == 200
     rot2 = client.post("/api/dsa/circular/rotate", json={"venue_id": vid, "action": "rotate"})
     assert rot2.json()["wrapped_around"] is True
-
-    jos = client.post("/api/dsa/josephus", json={"n": 10, "m": 3})
-    assert jos.status_code == 200
-    assert jos.json()["survivor"] == 5
 
     # 7. Undo last action (reverses cancel_and_assign -> Abdullah back in A1, Omar back at FRONT!)
     undo_res = client.post("/api/undo", json={"venue_id": vid})

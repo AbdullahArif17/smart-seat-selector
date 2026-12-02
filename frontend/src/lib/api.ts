@@ -2,7 +2,6 @@ import type {
   BSTSearchResponse,
   CollisionStrategy,
   HashInspectResponse,
-  JosephusResponse,
   SearchResponse,
   SortAlgorithm,
   SortResponse,
@@ -220,12 +219,6 @@ export const api = {
     }>("/api/dsa/circular/rotate", {
       method: "POST",
       body: JSON.stringify({ venue_id: venueId, action }),
-    }),
-
-  runJosephus: (n: number, m: number) =>
-    apiFetch<JosephusResponse>("/api/dsa/josephus", {
-      method: "POST",
-      body: JSON.stringify({ n, m }),
     }),
 
   demoSeedBookings: (venueId: number) =>

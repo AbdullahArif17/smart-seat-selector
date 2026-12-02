@@ -379,18 +379,3 @@ export interface SortResponse {
   total_comparisons: number;
   total_swaps: number;
 }
-
-export interface JosephusResponse {
-  N: number;
-  M: number;
-  rule: string;
-  elimination_order: number[];
-  survivor: number;
-  rounds: Array<{
-    round: number;
-    skipped: number[];
-    eliminated: number;
-    remaining: number[];
-    next_start: number;
-  }>;
-}

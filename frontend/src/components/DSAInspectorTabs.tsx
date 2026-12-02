@@ -16,7 +16,6 @@ import type {
   HashInspectResponse,
   HashTableVisual,
   HeapVisual,
-  JosephusResponse,
   SearchResponse,
   SLLVisual,
   SortedSLLVisual,
@@ -57,7 +56,6 @@ interface DSAInspectorTabsProps {
   onTabChange?: (tab: InspectorTab) => void;
   onMoveDllCursor: (direction: "next" | "prev" | "head" | "tail") => Promise<void>;
   onRotateCircular: (action: "rotate" | "reset") => Promise<void>;
-  onRunJosephus: (n: number, m: number) => Promise<JosephusResponse | null>;
   onSearchBst: (key: string) => Promise<BSTSearchResponse | null>;
   onInspectHashTable: (
     strategy: CollisionStrategy,
@@ -112,7 +110,6 @@ export function DSAInspectorTabs({
   onTabChange,
   onMoveDllCursor,
   onRotateCircular,
-  onRunJosephus,
   onSearchBst,
   onInspectHashTable,
 }: DSAInspectorTabsProps) {
@@ -122,9 +119,6 @@ export function DSAInspectorTabs({
     setInternalTab(tab);
     onTabChange?.(tab);
   };
-  const [josN, setJosN] = useState(10);
-  const [josM, setJosM] = useState(3);
-  const [josResult, setJosResult] = useState<JosephusResponse | null>(null);
 
   const [bstQuery, setBstQuery] = useState("");
   const [bstSearchRes, setBstSearchRes] = useState<BSTSearchResponse | null>(null);
@@ -132,11 +126,6 @@ export function DSAInspectorTabs({
   const [hashStrategy, setHashStrategy] = useState<CollisionStrategy>("separate_chaining");
   const [hashKey, setHashKey] = useState("");
   const [hashInspectRes, setHashInspectRes] = useState<HashInspectResponse | null>(null);
-
-  const handleJosephus = async () => {
-    const res = await onRunJosephus(josN, josM);
-    if (res) setJosResult(res);
-  };
 
   const handleBstSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,7 +170,7 @@ export function DSAInspectorTabs({
               ["stack_queue", "Stack & Queue"],
               ["sll", "Singly & Sorted LL"],
               ["dll", "Doubly LL"],
-              ["cll", "Circular & Josephus"],
+              ["cll", "Circular LL"],
               ["bst", "BST"],
               ["heap", "Max-Heap (Priority)"],
               ["hash", "Hash Table"],
@@ -468,7 +457,7 @@ export function DSAInspectorTabs({
         </div>
       )}
 
-      {/* TAB 4: CIRCULAR LINKED LIST + JOSEPHUS */}
+      {/* TAB 4: CIRCULAR LINKED LIST */}
       {activeTab === "cll" && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -537,64 +526,6 @@ export function DSAInspectorTabs({
                 </span>
               )}
             </div>
-          </div>
-
-          {/* Josephus Problem Simulator (Lecture 3 pp. 11-21) */}
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h4 className="text-sm font-semibold text-slate-900">
-                  Lecture 3 Josephus Elimination Simulator
-                </h4>
-                <p className="text-xs text-slate-500">
-                  Skip <span className="font-mono">M</span> surviving seats/entries around the circle and remove the <span className="font-mono">(M+1)</span>-th (Lecture default: N=10, M=3 → Survivor 5).
-                </p>
-              </div>
-              <div className="flex items-end gap-2">
-                <div>
-                  <label className="block text-[10px] font-semibold text-slate-600">N (Count)</label>
-                  <input
-                    type="number"
-                    min={2}
-                    max={30}
-                    value={josN}
-                    onChange={(e) => setJosN(Number(e.target.value))}
-                    className="w-16 rounded border border-slate-300 bg-white px-2 py-1 font-mono text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-semibold text-slate-600">M (Skip)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={15}
-                    value={josM}
-                    onChange={(e) => setJosM(Number(e.target.value))}
-                    className="w-16 rounded border border-slate-300 bg-white px-2 py-1 font-mono text-xs"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleJosephus}
-                  className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
-                >
-                  Run Josephus Dry Run
-                </button>
-              </div>
-            </div>
-
-            {josResult && (
-              <div className="mt-3 space-y-2 text-xs">
-                <div className="flex flex-wrap gap-3 font-mono">
-                  <span className="rounded bg-rose-100 px-2 py-1 text-rose-800">
-                    Elimination: [{josResult.elimination_order.join(", ")}]
-                  </span>
-                  <span className="rounded bg-emerald-100 px-2 py-1 font-bold text-emerald-800">
-                    Survivor: #{josResult.survivor}
-                  </span>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       )}

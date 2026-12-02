@@ -65,8 +65,3 @@ class DLLCursorMoveRequest(BaseModel):
 class CircularRotateRequest(BaseModel):
     venue_id: int = Field(gt=0)
     action: Literal["rotate", "reset"] = "rotate"
-
-
-class JosephusRequest(BaseModel):
-    n: int = Field(default=10, ge=2, le=30)
-    m: int = Field(default=3, ge=0, le=15)

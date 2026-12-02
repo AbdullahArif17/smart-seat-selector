@@ -1,7 +1,7 @@
 """
-Circular Linked List ADT (Circular Section Rotation & Josephus Elimination Demo).
+Circular Linked List ADT (Circular Venue Section Ring).
 
-Lecture Alignment (Dr. Syeda Nazia Ashraf — CSC-102 Lecture 3, pp. 2-21):
+Lecture Alignment (Dr. Syeda Nazia Ashraf — CSC-102 Lecture 3, pp. 2-10):
 - In a Circular Linked List, the last node's NEXT points back to the first node
   instead of NULL: invariant TAIL->NEXT == HEAD when non-empty.
 - Empty list: HEAD = NULL, TAIL = NULL.
@@ -11,9 +11,6 @@ Lecture Alignment (Dr. Syeda Nazia Ashraf — CSC-102 Lecture 3, pp. 2-21):
 - Search tracks predLoc (predecessor) and location (current node).
 - Deletion distinguishes: Only Node, First Node (updates TAIL->NEXT = new HEAD),
   Middle Node, and Last Node (updates PREV->NEXT = HEAD, TAIL = PREV).
-- Josephus Problem (Lecture 3 pp. 11-21): N items in circle, skip M surviving items
-  and remove the (M+1)-th; for N=10, M=3 -> elimination [4,8,2,7,3,10,9,1,6],
-  survivor = 5.
 """
 
 from __future__ import annotations
@@ -397,73 +394,6 @@ class CircularLinkedList:
             ],
             "current": dict(self.current.data),
             "current_address": self.current.address,
-        }
-
-    @staticmethod
-    def josephus_simulation(n: int = 10, m: int = 3) -> dict[str, Any]:
-        """
-        Lecture L3 pp. 11-21 (Notes Topic 44): Josephus Problem.
-        N items arranged in a circle (1..N). Start at 1, skip M surviving items,
-        and remove the (M+1)-th item. Resume from the next surviving item.
-        Default (N=10, M=3) matches the lecture dry run:
-        Elimination = [4, 8, 2, 7, 3, 10, 9, 1, 6], Survivor = 5.
-        """
-        if n <= 0:
-            raise ValueError("N must be a positive integer.")
-        if m < 0:
-            raise ValueError("M (skip count) cannot be negative.")
-
-        circle = CircularLinkedList()
-        for i in range(1, n + 1):
-            circle.insert_last({"id": i, "label": f"Seat-{i}"})
-
-        rounds: list[dict[str, Any]] = []
-        eliminated: list[int] = []
-        assert circle.head is not None and circle.tail is not None
-        cur = circle.head
-        prev = circle.tail
-
-        round_num = 1
-        while circle.size > 1:
-            skipped: list[int] = []
-            for _ in range(m):
-                skipped.append(int(cur.data["id"]))
-                prev = cur
-                assert cur.next is not None
-                cur = cur.next
-
-            removed_id = int(cur.data["id"])
-            eliminated.append(removed_id)
-            assert cur.next is not None
-            next_start = cur.next
-            prev.next = next_start
-            if cur is circle.head:
-                circle.head = next_start
-            if cur is circle.tail:
-                circle.tail = prev
-            circle.size -= 1
-
-            remaining = [int(item["id"]) for item in circle.traverse()]
-            rounds.append(
-                {
-                    "round": round_num,
-                    "skipped": skipped,
-                    "eliminated": removed_id,
-                    "remaining": remaining,
-                    "next_start": int(next_start.data["id"]),
-                }
-            )
-            cur = next_start
-            round_num += 1
-
-        survivor = int(circle.head.data["id"])
-        return {
-            "N": n,
-            "M": m,
-            "rule": f"Skip {m} surviving entries, eliminate entry #{m + 1}",
-            "elimination_order": eliminated,
-            "survivor": survivor,
-            "rounds": rounds,
         }
 
     def clear(self) -> None:

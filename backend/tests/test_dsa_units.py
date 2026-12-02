@@ -171,7 +171,7 @@ def test_doubly_linked_list_and_cursor():
     assert [x["seat_code"] for x in dll.traverse_forward()] == ["A3"]
 
 
-def test_circular_linked_list_and_josephus_lecture_example():
+def test_circular_linked_list_operations():
     cll = CircularLinkedList()
     cll.insert_empty({"label": "Row A"})
     cll.insert_last({"label": "Row B"})
@@ -199,11 +199,6 @@ def test_circular_linked_list_and_josephus_lecture_example():
     cll.delete_first()
     assert cll.tail.next is cll.head
     assert [x["label"] for x in cll.traverse()] == ["Row A", "Row B", "Row C"]
-
-    # Lecture 3 Josephus Problem: N=10, M=3 -> [4,8,2,7,3,10,9,1,6], survivor=5
-    jos = CircularLinkedList.josephus_simulation(n=10, m=3)
-    assert jos["elimination_order"] == [4, 8, 2, 7, 3, 10, 9, 1, 6]
-    assert jos["survivor"] == 5
 
 
 def test_undo_stack_lifo_and_checks():
