@@ -87,7 +87,7 @@ In the **Bookings** table below the seat map:
 - Use the quick bar to search by Name, Seat Code, or Customer ID, or switch the sort preset (`Priority (High to Low)`, `Seat (A to Z)`, `Name (A to Z)`, `Newest Booked`).
 - Click `Search / Sort Algorithms` to reveal the CSC-102 algorithm pickers (`Linear Search`, `Binary Search`, `Unsorted SLL Search`, `SRCHSL`, and `Selection`, `Insertion`, `Bubble`, `Merge`, `Quick` Sort).
 
-After running an algorithm, comparison steps and pass snapshots appear directly inline under the result banner (`Hide steps` / `Show steps`), or you can click `DSA Dry Run →` to inspect them in **DSA Inspector -> Search & Sort Dry Run**.
+After running an algorithm, click `Show steps` / `Show passes` under the result banner to inspect comparisons inline, or click `DSA Dry Run →` to inspect them in **DSA Inspector -> Search & Sort Dry Run**.
 
 ### Live DSA Inspector tabs
 

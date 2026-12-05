@@ -45,7 +45,7 @@ export function BookingTable({
 
   const [quickSort, setQuickSort] = useState<QuickSortPreset>("priority_desc");
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [showInlineSteps, setShowInlineSteps] = useState(true);
+  const [showInlineSteps, setShowInlineSteps] = useState(false);
 
   const [sortBy, setSortBy] = useState<"seat_code" | "customer_name" | "customer_id" | "row_col" | "priority" | "booked_at">("priority");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
@@ -57,7 +57,7 @@ export function BookingTable({
       onClearSearchSort();
       return;
     }
-    setShowInlineSteps(true);
+    setShowInlineSteps(false);
     await onSearch({
       query: query.trim(),
       type: searchField,
@@ -71,7 +71,7 @@ export function BookingTable({
       onClearSearchSort();
       return;
     }
-    setShowInlineSteps(true);
+    setShowInlineSteps(false);
     if (preset === "seat_asc") {
       await onSort({ by: "seat_code", order: "asc", algorithm: sortAlgo });
     } else if (preset === "name_asc") {
@@ -82,7 +82,7 @@ export function BookingTable({
   };
 
   const handleSortRun = async () => {
-    setShowInlineSteps(true);
+    setShowInlineSteps(false);
     await onSort({
       by: sortBy,
       order: sortOrder,
@@ -212,7 +212,7 @@ export function BookingTable({
               type="button"
               disabled={busy || !query.trim()}
               onClick={() => {
-                setShowInlineSteps(true);
+                setShowInlineSteps(false);
                 onSearch({ query: query.trim(), type: searchField, algorithm: searchAlgo });
               }}
               className="rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 cursor-pointer"
