@@ -67,7 +67,7 @@ The **Waiting List** section stays visible below the seat map at all times. If s
 
 ### Live step-by-step execution
 
-Right below the Waiting List, the **Step-by-Step Execution** panel shows numbered steps (`Before` -> `Steps Executed` -> `After`) for every booking, cancellation, waitlist join, undo, or `Find Next Free Seat` linear scan. You can collapse it anytime with `Hide Steps` or jump to **DSA Inspector**.
+Right below the Waiting List, the **Step-by-Step Execution** panel stays collapsed by default after actions. Click `Show Steps` to expand numbered steps (`Before` -> `Steps Executed` -> `After`) for any booking, cancellation, waitlist join, undo, or `Find Next Free Seat` linear scan, or jump to **DSA Inspector**.
 
 ### Undoing actions (LIFO stack)
 

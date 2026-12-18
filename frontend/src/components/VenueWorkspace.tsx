@@ -43,7 +43,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
   const [traces, setTraces] = useState<DSATrace[]>([]);
   const [scanResult, setScanResult] = useState<AvailableSeatScanResult | null>(null);
   const [lastActionLabel, setLastActionLabel] = useState<string | null>(null);
-  const [showStepsPanel, setShowStepsPanel] = useState(true);
+  const [showStepsPanel, setShowStepsPanel] = useState(false);
   const [searchResult, setSearchResult] = useState<SearchResponse | null>(null);
   const [sortResult, setSortResult] = useState<SortResponse | null>(null);
   const [tableViewMode, setTableViewMode] = useState<"all" | "search" | "sort">("all");
@@ -63,6 +63,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
         setTraces(bRes.last_traces || []);
         setScanResult(null);
         setLastActionLabel(bRes.last_traces?.length ? "Latest Saved Action" : null);
+        setShowStepsPanel(false);
         setSelectedSeat(null);
         setSeatCodeInput("");
         setSearchResult(null);
@@ -122,7 +123,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
       setTraces(res.traces as DSATrace[]);
       setScanResult(null);
       setLastActionLabel(`Booked ${String(res.booking.seat_code || payload.seat_code || "Seat")}`);
-      setShowStepsPanel(true);
+      setShowStepsPanel(false);
       selectSeatCell(null);
       setSearchResult(null);
       setSortResult(null);
@@ -148,7 +149,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
       setTraces(res.traces as DSATrace[]);
       setScanResult(null);
       setLastActionLabel(res.auto_assigned_booking ? "Canceled & Auto-Assigned from Waitlist" : "Canceled Booking");
-      setShowStepsPanel(true);
+      setShowStepsPanel(false);
       selectSeatCell(null);
       setSearchResult(null);
       setSortResult(null);
@@ -181,7 +182,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
       setTraces(res.traces as DSATrace[]);
       setScanResult(null);
       setLastActionLabel("Joined Priority Waiting List");
-      setShowStepsPanel(true);
+      setShowStepsPanel(false);
       setBanner({ type: "info", text: res.message });
     } catch (e) {
       setBanner({
@@ -202,7 +203,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
       setTraces(res.traces as DSATrace[]);
       setScanResult(null);
       setLastActionLabel("Undid Last Action");
-      setShowStepsPanel(true);
+      setShowStepsPanel(false);
       selectSeatCell(null);
       setSearchResult(null);
       setSortResult(null);
@@ -229,7 +230,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
           ? `Found Open Seat ${res.seat.seat_code}`
           : "Hall Full Scan"
       );
-      setShowStepsPanel(true);
+      setShowStepsPanel(false);
       if (res.found && res.seat && bundle) {
         const cell = bundle.matrix.grid[res.seat.row][res.seat.col];
         selectSeatCell(cell);
@@ -343,7 +344,7 @@ export function VenueWorkspace({ initialVenueId }: VenueWorkspaceProps) {
       setTraces(res.bundle.last_traces || []);
       setScanResult(null);
       setLastActionLabel("Loaded Sample Bookings");
-      setShowStepsPanel(true);
+      setShowStepsPanel(false);
       setBanner({ type: "success", text: res.message });
       await refreshVenueList();
     } catch (e) {
