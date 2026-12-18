@@ -4,6 +4,7 @@ Seat booking app and Data Structures & Algorithms project for **CSC-102** (Dr. S
 
 - Live app: https://smart-seat-selector.vercel.app
 - Walkthrough and demo script: [GUIDE.md](./GUIDE.md)
+- Project & viva preparation guide: [PREPARATION_GUIDE.md](./PREPARATION_GUIDE.md)
 
 The project uses Next.js (App Router, TypeScript, Tailwind CSS) for the UI, FastAPI for the backend API and pure-Python data structures, and Neon PostgreSQL for storage.
 
@@ -13,6 +14,7 @@ The project uses Next.js (App Router, TypeScript, Tailwind CSS) for the UI, Fast
 smart-seat-selector/
 ├── .env.example
 ├── GUIDE.md                         # Feature walkthrough, demo steps, and API reference
+├── PREPARATION_GUIDE.md             # Architecture, DSA topics (how & why), and viva Q&A
 ├── README.md
 ├── vercel.json                      # Vercel Services routing (frontend/ + backend/ main:app)
 ├── backend/
